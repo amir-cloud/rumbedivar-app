@@ -1,4 +1,6 @@
-﻿import 'package:cached_network_image/cached_network_image.dart';
+﻿import 'dart:async';
+
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,6 +20,7 @@ class SearchPage extends ConsumerStatefulWidget {
 class _SearchPageState extends ConsumerState<SearchPage> {
   final _scroll = ScrollController();
   final _search = TextEditingController();
+  Timer? _debounce;
 
   @override
   void initState() {
@@ -27,6 +30,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _scroll.dispose();
     _search.dispose();
     super.dispose();
@@ -76,7 +80,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 isDense: true,
               ),
               textInputAction: TextInputAction.search,
-              onChanged: (_) => setState(() {}),
+              onChanged: (_) {
+                setState(() {});
+                _debounce?.cancel();
+                _debounce = Timer(const Duration(milliseconds: 500), _apply);
+              },
               onSubmitted: (_) => _apply(),
             ),
           ),

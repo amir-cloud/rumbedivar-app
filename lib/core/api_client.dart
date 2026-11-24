@@ -125,8 +125,11 @@ class ApiClient {
 
   Future<bool> _tryRefresh() async {
     try {
-      // Do not attach expired bearer to refresh call.
+      // Plugin accepts expired tokens for refresh (signature verified,
+      // exp ignored) — must send the stored token, not an empty body.
+      final t = await _storage.read(key: _tokenKey);
       final h = <String, String>{'Content-Type': 'application/json'};
+      if (t != null && t.isNotEmpty) h['Authorization'] = 'Bearer $t';
       final res = await _http
           .post(
             Uri.parse('$_apiBase/refresh'),

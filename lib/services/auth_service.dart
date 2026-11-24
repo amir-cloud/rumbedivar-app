@@ -88,6 +88,54 @@ class AuthService {
 
   Future<void> logout() => clearToken();
 
+  /// POST /otp/request — passwordless SMS code. Returns resend cooldown.
+  Future<OtpRequestResult> requestOtp(String phone) async {
+    try {
+      final body = await _api.post(
+        '/otp/request',
+        {'phone': phone.trim()},
+        auth: false,
+      );
+      if (body is Map<String, dynamic>) {
+        if (body['success'] == true) {
+          return OtpRequestResult.fromJson(body);
+        }
+        return OtpRequestResult.failure(
+            body['message']?.toString() ?? 'ارسال کد ناموفق بود');
+      }
+      return OtpRequestResult.failure('پاسخ نامعتبر از سرور');
+    } on AppError catch (e) {
+      return OtpRequestResult.failure(e.message);
+    } catch (_) {
+      return OtpRequestResult.failure('خطا در اتصال. لطفاً دوباره تلاش کنید');
+    }
+  }
+
+  /// POST /otp/verify — exchanges {phone, code} for JWT like /login.
+  Future<AuthResult> verifyOtp(String phone, String code) async {
+    try {
+      final body = await _api.post(
+        '/otp/verify',
+        {'phone': phone.trim(), 'code': code.trim()},
+        auth: false,
+      );
+      if (body is Map<String, dynamic>) {
+        if (body['success'] == true) {
+          final result = AuthResult.fromJson(body);
+          if (result.token != null) await saveToken(result.token!);
+          return result;
+        }
+        return AuthResult.failure(
+            body['message']?.toString() ?? 'کد تأیید نامعتبر است');
+      }
+      return AuthResult.failure('پاسخ نامعتبر از سرور');
+    } on AppError catch (e) {
+      return AuthResult.failure(e.message);
+    } catch (_) {
+      return AuthResult.failure('خطا در اتصال. لطفاً دوباره تلاش کنید');
+    }
+  }
+
   /// DELETE /customer — Play Data Safety + Apple 5.1.1(v) account deletion.
   /// Backend must implement DELETE; falls back to AppError if missing.
   Future<void> deleteAccount() async {

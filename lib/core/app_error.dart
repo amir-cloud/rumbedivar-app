@@ -18,6 +18,9 @@ class AppError implements Exception {
     }
     if (status == 429) return AppError('rate_limited', msg, status);
     if (status == 503) return AppError('wc_inactive', msg, status);
+    if (status == 400) return AppError(code == 'unknown' ? 'bad_request' : code, msg, status);
+    if (status == 404) return AppError(code == 'unknown' ? 'not_found' : code, msg, status);
+    if (status == 409) return AppError(code == 'unknown' ? 'conflict' : code, msg, status);
     return AppError(code, msg, status);
   }
 

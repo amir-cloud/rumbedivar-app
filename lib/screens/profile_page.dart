@@ -166,10 +166,12 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     keyboard: TextInputType.phone,
                     validator: (v) {
                       if (v == null || v.trim().isEmpty) return 'الزامی';
-                      if (!RegExp(r'^09\d{9}$').hasMatch(v.trim())) {
-                        return 'موبایل معتبر وارد کنید (09...)';
+                      final t = v.trim().replaceAll(RegExp(r'[\s\-()]'), '');
+                      if (RegExp(r'^09\d{9}$').hasMatch(t)) return null;
+                      if (RegExp(r'^\+?[1-9]\d{6,14}$').hasMatch(t)) {
+                        return null;
                       }
-                      return null;
+                      return 'موبایل معتبر وارد کنید (09... یا +...)';
                     }),
                 if (_msg != null)
                   Padding(

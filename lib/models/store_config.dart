@@ -18,29 +18,41 @@ class StoreInfo {
     final data = json['data'] is Map<String, dynamic>
         ? json['data'] as Map<String, dynamic>
         : json;
+    double numDouble(dynamic v, [double fallback = 0]) {
+      if (v is num) return v.toDouble();
+      if (v is String) return double.tryParse(v) ?? fallback;
+      return fallback;
+    }
+
+    int numInt(dynamic v, [int fallback = 0]) {
+      if (v is num) return v.toInt();
+      if (v is String) return int.tryParse(v) ?? fallback;
+      return fallback;
+    }
+
+    bool flag(dynamic v, bool fallback) {
+      if (v is bool) return v;
+      if (v is num) return v != 0;
+      if (v is String) {
+        final s = v.toLowerCase();
+        if (s == '1' || s == 'true' || s == 'yes') return true;
+        if (s == '0' || s == 'false' || s == 'no') return false;
+      }
+      return fallback;
+    }
+
     return StoreInfo(
       currencySymbol:
           (data['currency_symbol'] ?? data['currencySymbol'] ?? 'تومان')
               .toString(),
-      numDecimals:
-          (data['num_decimals'] ?? data['numDecimals'] ?? 0) is num
-              ? ((data['num_decimals'] ?? data['numDecimals'] ?? 0) as num)
-                  .toInt()
-              : 0,
-      minOrderAmount: ((data['min_order_amount'] ??
-                  data['minOrderAmount'] ??
-                  0) as num?)
-              ?.toDouble() ??
-          0,
-      maxQuantityPerItem: ((data['max_quantity_per_item'] ??
-                  data['maxQuantityPerItem'] ??
-                  99) as num?)
-              ?.toInt() ??
-          99,
-      orderingEnabled: (data['ordering_enabled'] ??
-              data['orderingEnabled'] ??
-              true) as bool? ??
-          true,
+      numDecimals: numInt(data['num_decimals'] ?? data['numDecimals'] ?? 0),
+      minOrderAmount: numDouble(
+          data['min_order_amount'] ?? data['minOrderAmount'] ?? 0),
+      maxQuantityPerItem: numInt(
+          data['max_quantity_per_item'] ?? data['maxQuantityPerItem'] ?? 99,
+          99),
+      orderingEnabled: flag(
+          data['ordering_enabled'] ?? data['orderingEnabled'] ?? true, true),
     );
   }
 }
@@ -62,12 +74,27 @@ class AppConfig {
     final data = json['data'] is Map<String, dynamic>
         ? json['data'] as Map<String, dynamic>
         : json;
+    bool flag(dynamic v, bool fallback) {
+      if (v is bool) return v;
+      if (v is num) return v != 0;
+      if (v is String) {
+        final s = v.toLowerCase();
+        if (s == '1' || s == 'true' || s == 'yes') return true;
+        if (s == '0' || s == 'false' || s == 'no') return false;
+      }
+      return fallback;
+    }
+
     final toggles = <String, bool>{};
     final rawApi = data['api'];
     if (rawApi is Map<String, dynamic>) {
       rawApi.forEach((k, v) {
         if (v is bool) {
           toggles[k] = v;
+        } else if (v is num) {
+          toggles[k] = v != 0;
+        } else if (v is String) {
+          toggles[k] = v == '1' || v.toLowerCase() == 'true';
         } else if (v is Map && v['enabled'] is bool) {
           toggles[k] = v['enabled'] as bool;
         }
@@ -80,6 +107,8 @@ class AppConfig {
         final key = '$prefix$k'.toString();
         if (v is bool) {
           filters[key] = v;
+        } else if (v is num) {
+          filters[key] = v != 0;
         } else if (v is Map) {
           absorb(v, '$key.');
         }
@@ -89,19 +118,23 @@ class AppConfig {
     absorb(data['woocommerce'] as Map?);
     absorb(data['filters'] as Map?);
     data.forEach((k, v) {
-      if (k.toString().startsWith('filter_') && v is bool) {
-        filters[k.toString()] = v;
+      if (k.toString().startsWith('filter_') && (v is bool || v is num)) {
+        filters[k.toString()] = v is bool ? v : (v as num) != 0;
       }
     });
+    // Plugin nests ordering flags; app reads them top-level.
+    final ordering =
+        data['ordering'] is Map ? data['ordering'] as Map : null;
     return AppConfig(
-      enableRegistration:
-          (data['enable_registration'] ?? data['enableRegistration'] ?? true)
-                  as bool? ??
+      enableRegistration: flag(
+          data['enable_registration'] ?? data['enableRegistration'] ?? true,
+          true),
+      orderNotesEnabled: flag(
+          data['order_notes_enabled'] ??
+              data['orderNotesEnabled'] ??
+              ordering?['order_notes_enabled'] ??
               true,
-      orderNotesEnabled:
-          (data['order_notes_enabled'] ?? data['orderNotesEnabled'] ?? true)
-                  as bool? ??
-              true,
+          true),
       apiToggles: toggles,
       filterFlags: filters,
     );

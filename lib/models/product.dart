@@ -13,10 +13,17 @@ class Product {
   final int ratingCount;
   final bool inStock;
   final int stockQuantity;
+  final String stockStatus;
   final List<String> gallery;
   final String image;
+  final List<String> images;
   final String description;
   final String shortDescription;
+  final List<int> categoryIds;
+  final List<int> tagIds;
+  final Map<String, dynamic> attributes;
+  final List<Map<String, dynamic>> variations;
+  final List<int> relatedIds;
 
   const Product({
     required this.id,
@@ -31,10 +38,17 @@ class Product {
     this.ratingCount = 0,
     this.inStock = true,
     this.stockQuantity = 0,
+    this.stockStatus = 'instock',
     this.gallery = const [],
     this.image = '',
+    this.images = const [],
     this.description = '',
     this.shortDescription = '',
+    this.categoryIds = const [],
+    this.tagIds = const [],
+    this.attributes = const {},
+    this.variations = const [],
+    this.relatedIds = const [],
   });
 
   static List<String> _images(dynamic v) {
@@ -67,6 +81,18 @@ class Product {
             : ((json['images'] is List && (json['images'] as List).isNotEmpty)
                 ? _images(json['images']).firstOrNull ?? ''
                 : ''));
+    List<int> intList(dynamic v) {
+      if (v is List) {
+        return v
+            .map((e) => (e as num?)?.toInt() ?? int.tryParse('$e') ?? 0)
+            .where((e) => e != 0)
+            .toList();
+      }
+      return const [];
+    }
+
+    final status = (json['stock_status'] ?? '').toString();
+    final inStock = json['in_stock'] ?? json['inStock'] ?? json['is_in_stock'];
     return Product(
       id: ((json['id']) as num?)?.toInt() ?? 0,
       name: (json['name'] ?? '').toString(),
@@ -78,16 +104,36 @@ class Product {
       onSale: (json['on_sale'] ?? json['onSale'] ?? false) == true,
       rating: ((json['rating'] ?? json['average_rating'] ?? 0) as num?)?.toDouble() ?? 0,
       ratingCount:
-          ((json['rating_count'] ?? json['ratingCount'] ?? 0) as num?)?.toInt() ?? 0,
-      inStock: (json['in_stock'] ?? json['inStock'] ?? json['is_in_stock'] ?? true) != false,
+          ((json['rating_count'] ?? json['ratingCount'] ?? json['review_count'] ?? 0) as num?)?.toInt() ?? 0,
+      inStock: inStock is bool
+          ? inStock
+          : (status.isNotEmpty ? status != 'outofstock' : true),
       stockQuantity:
           ((json['stock_quantity'] ?? json['stockQuantity'] ?? 0) as num?)?.toInt() ?? 0,
+      stockStatus: status.isNotEmpty ? status : 'instock',
       gallery: gallery,
       image: first,
+      images: gallery.isNotEmpty ? gallery : (first.isNotEmpty ? [first] : const []),
       description:
           (json['description'] ?? json['long_description'] ?? '').toString(),
       shortDescription:
           (json['short_description'] ?? json['shortDescription'] ?? '').toString(),
+      categoryIds: intList(json['category_ids'] ?? json['categoryIds']),
+      tagIds: intList(json['tag_ids'] ?? json['tagIds']),
+      attributes: json['attributes'] is Map
+          ? Map<String, dynamic>.from(json['attributes'] as Map)
+          : const {},
+      variations: json['variations'] is List
+          ? (json['variations'] as List)
+              .whereType<Map>()
+              .map((e) => Map<String, dynamic>.from(e))
+              .toList()
+          : const [],
+      relatedIds: intList(json['related_ids'] ??
+          json['relatedIds'] ??
+          json['related'] ??
+          json['upsell_ids'] ??
+          json['cross_sell_ids']),
     );
   }
 }
@@ -142,9 +188,9 @@ class ProductReview {
       id: ((j['id']) as num?)?.toInt() ?? 0,
       productId:
           ((j['product_id'] ?? j['productId'] ?? 0) as num?)?.toInt() ?? 0,
-      reviewer: (j['reviewer'] ?? j['reviewer_name'] ?? '').toString(),
+      reviewer: (j['reviewer'] ?? j['reviewer_name'] ?? j['author'] ?? '').toString(),
       rating: ((j['rating']) as num?)?.toDouble() ?? 0,
-      review: (j['review'] ?? j['comment'] ?? '').toString(),
+      review: (j['review'] ?? j['content'] ?? j['comment'] ?? '').toString(),
       date: (j['date_created'] ?? j['date'] ?? '').toString(),
     );
   }

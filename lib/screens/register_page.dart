@@ -6,7 +6,9 @@ import '../core/app_error.dart';
 import '../core/router_support.dart';
 import '../providers/app_providers.dart';
 
-/// Register gated by enable_registration / 403 registration_disabled (Step 1).
+/// Register via OTP only: phone → SMS code → verify (backend auto-creates
+/// the account on first verify when otp_auto_register is on).
+/// Gated by enable_registration / 403 registration_disabled.
 class RegisterPage extends ConsumerStatefulWidget {
   const RegisterPage({super.key});
 
@@ -15,33 +17,68 @@ class RegisterPage extends ConsumerStatefulWidget {
 }
 
 class _RegisterPageState extends ConsumerState<RegisterPage> {
-  final _formKey = GlobalKey<FormState>();
-  final _usernameController = TextEditingController();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _codeController = TextEditingController();
 
+  bool _sent = false;
   bool _loading = false;
-  bool _obscure = true;
   String? _error;
+  String? _devCode;
+  int _resendIn = 0;
 
   @override
   void dispose() {
-    _usernameController.dispose();
-    _emailController.dispose();
-    _passwordController.dispose();
+    _phoneController.dispose();
+    _codeController.dispose();
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+  String? _phoneError(String v) {
+    final t = v.trim().replaceAll(RegExp(r'[\s\-()]'), '');
+    if (t.isEmpty) return 'شماره موبایل را وارد کنید';
+    if (RegExp(r'^09\d{9}$').hasMatch(t)) return null;
+    if (RegExp(r'^\+?[1-9]\d{6,14}$').hasMatch(t)) return null;
+    return 'موبایل معتبر وارد کنید (09... یا +...)';
+  }
+
+  Future<void> _request() async {
+    final err = _phoneError(_phoneController.text);
+    if (err != null) {
+      setState(() => _error = err);
+      return;
+    }
     setState(() {
       _loading = true;
       _error = null;
     });
-    final r = await ref.read(authServiceProvider).register(
-          _usernameController.text.trim(),
-          _emailController.text.trim(),
-          _passwordController.text,
+    final r = await ref
+        .read(authServiceProvider)
+        .requestOtp(_phoneController.text.trim());
+    if (!mounted) return;
+    setState(() => _loading = false);
+    if (r.success) {
+      setState(() {
+        _sent = true;
+        _devCode = r.devCode;
+        _resendIn = r.resendIn;
+      });
+    } else {
+      setState(() => _error = r.error ?? 'ارسال کد ناموفق بود');
+    }
+  }
+
+  Future<void> _verify() async {
+    if (_codeController.text.trim().isEmpty) {
+      setState(() => _error = 'کد تأیید را وارد کنید');
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final r = await ref.read(authServiceProvider).verifyOtp(
+          _phoneController.text.trim(),
+          _codeController.text.trim(),
         );
     if (!mounted) return;
     setState(() => _loading = false);
@@ -51,7 +88,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       if (!mounted) return;
       context.go('/home');
     } else {
-      setState(() => _error = r.error ?? 'ثبت‌نام ناموفق بود');
+      setState(() => _error = r.error ?? 'کد تأیید نامعتبر است');
     }
   }
 
@@ -60,7 +97,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     final boot = ref.watch(bootProvider);
     return SafeArea(
       child: boot.when(
-        loading: () => const Center(child: CircularProgressIndicator(color: Colors.white)),
+        loading: () =>
+            const Center(child: CircularProgressIndicator(color: Colors.white)),
         error: (e, _) {
           if (e is AppError && e.isDisabled) {
             return _messageBody('ثبت‌نام فعلاً غیرفعال است');
@@ -109,7 +147,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                     shape: BoxShape.circle,
                   ),
                   child: ClipOval(
-                    child: Image.asset('assets/images/logo.png', fit: BoxFit.cover),
+                    child: Image.asset('assets/images/logo.png',
+                        fit: BoxFit.cover),
                   ),
                 ),
                 const SizedBox(height: 18),
@@ -134,9 +173,11 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   }
 
   Widget _formBody() {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        padding:
+            EdgeInsets.fromLTRB(20, 24, 20, 24 + bottomInset),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
           child: Container(
@@ -153,151 +194,204 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 ),
               ],
             ),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 96,
+                  height: 96,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.18),
+                    shape: BoxShape.circle,
+                  ),
+                  child: ClipOval(
+                    child: Image.asset('assets/images/logo.png',
+                        fit: BoxFit.cover),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'ایجاد حساب کاربری',
+                  style: TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                  textDirection: TextDirection.rtl,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  _sent
+                      ? 'کد ارسال‌شده را وارد کنید تا حساب شما ساخته شود'
+                      : 'شماره موبایل را وارد کنید تا کد ثبت‌نام پیامک شود',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.white.withValues(alpha: 0.9),
+                  ),
+                  textDirection: TextDirection.rtl,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 20),
+                if (_error != null) ...[
                   Container(
-                    width: 96,
-                    height: 96,
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.18),
-                      shape: BoxShape.circle,
-                    ),
-                    child: ClipOval(
-                      child: Image.asset('assets/images/logo.png', fit: BoxFit.cover),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'ایجاد حساب کاربری',
-                    style: TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
-                    textDirection: TextDirection.rtl,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'اطلاعات خود را وارد کنید',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.white.withValues(alpha: 0.9),
-                    ),
-                    textDirection: TextDirection.rtl,
-                  ),
-                  const SizedBox(height: 20),
-                  if (_error != null) ...[
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.red.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
-                      ),
-                      child: Text(
-                        _error!,
-                        style: const TextStyle(color: Colors.white),
-                        textDirection: TextDirection.rtl,
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                  ],
-                  TextFormField(
-                    controller: _usernameController,
-                    textDirection: TextDirection.ltr,
-                    style: const TextStyle(color: Colors.white),
-                    decoration: _inputDecoration('نام کاربری', Icons.person_outline),
-                    validator: (v) => (v == null || v.trim().isEmpty) ? 'نام کاربری را وارد کنید' : null,
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    textDirection: TextDirection.ltr,
-                    style: const TextStyle(color: Colors.white),
-                    decoration: _inputDecoration('ایمیل', Icons.email_outlined),
-                    validator: (v) => (v == null || !v.contains('@')) ? 'ایمیل معتبر وارد کنید' : null,
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _passwordController,
-                    obscureText: _obscure,
-                    textDirection: TextDirection.ltr,
-                    style: const TextStyle(color: Colors.white),
-                    decoration: _inputDecoration('رمز عبور', Icons.lock_outline).copyWith(
-                      suffixIcon: IconButton(
-                        tooltip: 'نمایش رمز',
-                        icon: Icon(
-                          _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                          color: Colors.white,
-                        ),
-                        onPressed: () => setState(() => _obscure = !_obscure),
-                      ),
-                    ),
-                    validator: (v) => (v == null || v.length < 6) ? 'حداقل ۶ کاراکتر' : null,
-                    onFieldSubmitted: (_) => _submit(),
-                  ),
-                  const SizedBox(height: 20),
-                  SizedBox(
                     width: double.infinity,
-                    height: 52,
-                    child: ElevatedButton(
-                      onPressed: _loading ? null : _submit,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: const Color(0xFFC30960),
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                      child: _loading
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2.5),
-                            )
-                          : const Text('ثبت‌نام', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.red.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.35)),
+                    ),
+                    child: Text(
+                      _error!,
+                      style: const TextStyle(color: Colors.white),
+                      textDirection: TextDirection.rtl,
+                      textAlign: TextAlign.center,
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(child: Divider(color: Colors.white.withValues(alpha: 0.35))),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Text(
-                          'یا',
-                          style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 13),
-                        ),
-                      ),
-                      Expanded(child: Divider(color: Colors.white.withValues(alpha: 0.35))),
-                    ],
+                  const SizedBox(height: 14),
+                ],
+                TextField(
+                  controller: _phoneController,
+                  keyboardType: TextInputType.phone,
+                  textDirection: TextDirection.ltr,
+                  style: const TextStyle(color: Colors.white),
+                  decoration:
+                      _inputDecoration('موبایل', Icons.phone_outlined),
+                  enabled: !_sent,
+                ),
+                const SizedBox(height: 12),
+                if (_sent) ...[
+                  TextField(
+                    controller: _codeController,
+                    keyboardType: TextInputType.number,
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(color: Colors.white),
+                    decoration:
+                        _inputDecoration('کد تأیید', Icons.sms_outlined),
+                    onSubmitted: (_) => _verify(),
                   ),
-                  const SizedBox(height: 16),
+                  if (_devCode != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text('کد توسعه: $_devCode',
+                          textDirection: TextDirection.ltr,
+                          style: TextStyle(
+                              color:
+                                  Colors.white.withValues(alpha: 0.85))),
+                    ),
+                  const SizedBox(height: 12),
+                ],
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: _loading ? null : (_sent ? _verify : _request),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: const Color(0xFFC30960),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14)),
+                    ),
+                    child: _loading
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child:
+                                CircularProgressIndicator(strokeWidth: 2.5),
+                          )
+                        : Text(
+                            _sent ? 'تأیید و ایجاد حساب' : 'ارسال کد',
+                            style: const TextStyle(
+                                fontSize: 18, fontWeight: FontWeight.w700)),
+                  ),
+                ),
+                if (_sent && _resendIn > 0) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'ارسال مجدد تا $_resendIn ثانیه',
+                    style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.9),
+                        fontSize: 13),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                        child: Divider(
+                            color: Colors.white.withValues(alpha: 0.35))),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text(
+                        'یا',
+                        style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.9),
+                            fontSize: 13),
+                      ),
+                    ),
+                    Expanded(
+                        child: Divider(
+                            color: Colors.white.withValues(alpha: 0.35))),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                if (_sent) ...[
                   SizedBox(
                     width: double.infinity,
                     height: 52,
                     child: OutlinedButton(
-                      onPressed: () => context.go('/login'),
+                      onPressed: _loading
+                          ? null
+                          : () => setState(() {
+                                _sent = false;
+                                _codeController.clear();
+                                _devCode = null;
+                              }),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.white,
-                        side: BorderSide(color: Colors.white.withValues(alpha: 0.7), width: 1.4),
-                        backgroundColor: Colors.white.withValues(alpha: 0.06),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        side: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.7),
+                            width: 1.4),
+                        backgroundColor:
+                            Colors.white.withValues(alpha: 0.06),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14)),
                       ),
                       child: const Text(
-                        'ورود به حساب',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                        'تغییر شماره',
+                        style: TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.w600),
                       ),
                     ),
                   ),
+                  const SizedBox(height: 16),
                 ],
-              ),
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: OutlinedButton(
+                    onPressed: () => context.go('/login'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.7),
+                          width: 1.4),
+                      backgroundColor:
+                          Colors.white.withValues(alpha: 0.06),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14)),
+                    ),
+                    child: const Text(
+                      'ورود به حساب',
+                      style:
+                          TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -329,17 +423,13 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
         borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.28)),
       ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Colors.white, width: 1.4),
+      focusedBorder: const OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(14)),
+        borderSide: BorderSide(color: Colors.white, width: 1.4),
       ),
-      errorBorder: OutlineInputBorder(
+      disabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Color(0xFFFFD6D6), width: 1.2),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: Colors.white, width: 1.4),
+        borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.28)),
       ),
     );
   }

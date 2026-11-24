@@ -1,4 +1,10 @@
 /// Customer DTO per plugin GET /customer, PUT /customer (Step 6).
+double _custDouble(dynamic v, [double fallback = 0]) {
+  if (v is num) return v.toDouble();
+  if (v is String) return double.tryParse(v) ?? fallback;
+  return fallback;
+}
+
 class Customer {
   final int id;
   final String username;
@@ -6,6 +12,8 @@ class Customer {
   final String firstName;
   final String lastName;
   final String phone;
+  final Map<String, dynamic> billing;
+  final Map<String, dynamic> shipping;
 
   const Customer({
     this.id = 0,
@@ -14,6 +22,8 @@ class Customer {
     this.firstName = '',
     this.lastName = '',
     this.phone = '',
+    this.billing = const {},
+    this.shipping = const {},
   });
 
   factory Customer.fromJson(Map<String, dynamic> j) {
@@ -23,6 +33,8 @@ class Customer {
     final c = data['customer'] is Map<String, dynamic>
         ? data['customer'] as Map<String, dynamic>
         : data;
+    Map<String, dynamic> mapOf(dynamic v) =>
+        v is Map ? Map<String, dynamic>.from(v) : const {};
     return Customer(
       id: ((c['id']) as num?)?.toInt() ?? 0,
       username: (c['username'] ?? '').toString(),
@@ -30,7 +42,15 @@ class Customer {
       firstName:
           (c['first_name'] ?? c['firstName'] ?? '').toString(),
       lastName: (c['last_name'] ?? c['lastName'] ?? '').toString(),
-      phone: (c['phone'] ?? c['billing_phone'] ?? '').toString(),
+      phone: (c['phone'] ??
+              (c['billing'] is Map
+                  ? (c['billing'] as Map)['phone']
+                  : null) ??
+              c['billing_phone'] ??
+              '')
+          .toString(),
+      billing: mapOf(c['billing']),
+      shipping: mapOf(c['shipping']),
     );
   }
 
@@ -39,6 +59,8 @@ class Customer {
         if (lastName.isNotEmpty) 'last_name': lastName,
         if (email.isNotEmpty) 'email': email,
         if (phone.isNotEmpty) 'phone': phone,
+        if (billing.isNotEmpty) 'billing': billing,
+        if (shipping.isNotEmpty) 'shipping': shipping,
       };
 }
 
@@ -69,7 +91,7 @@ class OrderSummary {
       id: ((j['id']) as num?)?.toInt() ?? 0,
       number: (j['number'] ?? j['id'] ?? '').toString(),
       status: (j['status'] ?? '').toString(),
-      total: ((j['total']) as num?)?.toDouble() ?? 0,
+      total: _custDouble(j['total']),
       date: (j['date_created'] ?? j['date'] ?? '').toString(),
       itemCount: items,
     );
@@ -85,7 +107,7 @@ class OrderItem {
   factory OrderItem.fromJson(Map<String, dynamic> j) => OrderItem(
         name: (j['name'] ?? '').toString(),
         quantity: ((j['quantity']) as num?)?.toInt() ?? 0,
-        total: ((j['total']) as num?)?.toDouble() ?? 0,
+        total: _custDouble(j['total']),
       );
 }
 
@@ -133,7 +155,7 @@ class OrderDetail {
       id: ((o['id']) as num?)?.toInt() ?? 0,
       number: (o['number'] ?? o['id'] ?? '').toString(),
       status: (o['status'] ?? '').toString(),
-      total: ((o['total']) as num?)?.toDouble() ?? 0,
+      total: _custDouble(o['total']),
       date: (o['date_created'] ?? o['date'] ?? '').toString(),
       paymentMethod: (o['payment_method_title'] ??
               o['payment_method'] ??

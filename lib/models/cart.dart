@@ -4,6 +4,8 @@ import '../models/product.dart';
 /// Server totals remain authoritative at POST /checkout (Step 5).
 class CartItem {
   final int productId;
+  final int variationId;
+  final Map<String, dynamic> variation;
   final String name;
   final String image;
   final String priceRaw;
@@ -12,6 +14,8 @@ class CartItem {
 
   const CartItem({
     required this.productId,
+    this.variationId = 0,
+    this.variation = const {},
     this.name = '',
     this.image = '',
     this.priceRaw = '',
@@ -24,12 +28,15 @@ class CartItem {
     return double.tryParse(cleaned) ?? 0;
   }
 
-  factory CartItem.fromProduct(Product p, {int qty = 1}) {
+  factory CartItem.fromProduct(Product p,
+      {int qty = 1, int variationId = 0, Map<String, dynamic>? variation}) {
     final raw = p.salePrice.isNotEmpty
         ? p.salePrice
         : (p.price.isNotEmpty ? p.price : p.regularPrice);
     return CartItem(
       productId: p.id,
+      variationId: variationId,
+      variation: variation ?? const {},
       name: p.name,
       image: p.image,
       priceRaw: raw,
@@ -38,8 +45,12 @@ class CartItem {
     );
   }
 
-  CartItem copyWith({int? quantity}) => CartItem(
+  CartItem copyWith(
+          {int? quantity, int? variationId, Map<String, dynamic>? variation}) =>
+      CartItem(
         productId: productId,
+        variationId: variationId ?? this.variationId,
+        variation: variation ?? this.variation,
         name: name,
         image: image,
         priceRaw: priceRaw,
@@ -51,6 +62,8 @@ class CartItem {
 
   Map<String, dynamic> toJson() => {
         'product_id': productId,
+        'variation_id': variationId,
+        if (variation.isNotEmpty) 'variation': variation,
         'name': name,
         'image': image,
         'priceRaw': priceRaw,
@@ -60,6 +73,11 @@ class CartItem {
 
   factory CartItem.fromJson(Map<String, dynamic> j) => CartItem(
         productId: ((j['product_id'] ?? j['productId'] ?? 0) as num?)?.toInt() ?? 0,
+        variationId:
+            ((j['variation_id'] ?? j['variationId'] ?? 0) as num?)?.toInt() ?? 0,
+        variation: j['variation'] is Map
+            ? Map<String, dynamic>.from(j['variation'] as Map)
+            : const {},
         name: (j['name'] ?? '').toString(),
         image: (j['image'] ?? '').toString(),
         priceRaw: (j['priceRaw'] ?? '').toString(),
@@ -68,8 +86,11 @@ class CartItem {
       );
 
   /// Payload shape for POST /checkout and POST /orders {items[]}.
+  /// variation_id omitted when 0 to keep legacy tests/servers happy.
   Map<String, dynamic> toOrderItem() => {
         'product_id': productId,
+        if (variationId != 0) 'variation_id': variationId,
+        if (variation.isNotEmpty) 'variation': variation,
         'quantity': quantity,
       };
 }

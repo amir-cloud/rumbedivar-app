@@ -88,9 +88,11 @@ class CartNotifier extends StateNotifier<CartState> {
     return qty;
   }
 
-  Future<void> add(Product p, {int qty = 1}) async {
+  Future<void> add(Product p,
+      {int qty = 1, int variationId = 0, Map<String, dynamic>? variation}) async {
     final q = _clamp(qty);
-    final idx = state.items.indexWhere((e) => e.productId == p.id);
+    final idx = state.items.indexWhere((e) =>
+        e.productId == p.id && e.variationId == variationId);
     if (idx >= 0) {
       final cur = state.items[idx];
       final next = List<CartItem>.from(state.items);
@@ -98,32 +100,37 @@ class CartNotifier extends StateNotifier<CartState> {
       state = state.copyWith(items: next, loaded: true);
     } else {
       state = state.copyWith(
-          items: [...state.items, CartItem.fromProduct(p, qty: q)],
+          items: [
+            ...state.items,
+            CartItem.fromProduct(p,
+                qty: q, variationId: variationId, variation: variation)
+          ],
           loaded: true);
     }
     await _persist();
   }
 
-  Future<void> setQty(int productId, int qty) async {
+  Future<void> setQty(int productId, int qty, {int variationId = 0}) {
     if (qty <= 0) {
-      await remove(productId);
-      return;
+      return remove(productId, variationId: variationId);
     }
     final next = state.items
-        .map((e) => e.productId == productId
+        .map((e) => e.productId == productId && e.variationId == variationId
             ? e.copyWith(quantity: _clamp(qty))
             : e)
         .toList();
     state = state.copyWith(items: next, loaded: true);
-    await _persist();
+    return _persist();
   }
 
-  Future<void> remove(int productId) async {
+  Future<void> remove(int productId, {int variationId = 0}) {
     state = state.copyWith(
-        items:
-            state.items.where((e) => e.productId != productId).toList(),
+        items: state.items
+            .where((e) => !(e.productId == productId &&
+                e.variationId == variationId))
+            .toList(),
         loaded: true);
-    await _persist();
+    return _persist();
   }
 
   Future<void> clear() async {

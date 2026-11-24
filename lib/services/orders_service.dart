@@ -42,6 +42,30 @@ class OrdersService {
     }
   }
 
+  /// POST /orders/{id}/payment — set method on unpaid order.
+  Future<OrderDetail?> setPaymentMethod(int id, String method) async {
+    final j = await _api.post('/orders/$id/payment', {
+      'payment_method': method,
+    });
+    if (j is Map<String, dynamic>) return OrderDetail.fromJson(j);
+    return null;
+  }
+
+  /// POST /orders/{id}/pay — triggers gateway process_payment.
+  Future<OrderDetail?> payOrder(int id, {String? paymentMethod}) async {
+    final j = await _api.post('/orders/$id/pay', {
+      if (paymentMethod != null && paymentMethod.isNotEmpty)
+        'payment_method': paymentMethod,
+    });
+    if (j is Map<String, dynamic>) {
+      final data = j['order'] is Map<String, dynamic>
+          ? j['order'] as Map<String, dynamic>
+          : j;
+      return OrderDetail.fromJson(data);
+    }
+    return null;
+  }
+
   /// GET /orders/statuses -> {slug: label} for human labels.
   Future<Map<String, String>> getStatuses() async {
     try {

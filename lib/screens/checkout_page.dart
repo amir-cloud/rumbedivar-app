@@ -21,8 +21,11 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   final _first = TextEditingController();
   final _last = TextEditingController();
   final _phone = TextEditingController();
+  final _email = TextEditingController();
   final _addr = TextEditingController();
   final _city = TextEditingController();
+  final _state = TextEditingController();
+  final _country = TextEditingController(text: 'IR');
   final _post = TextEditingController();
   final _shipAddr = TextEditingController();
   final _shipCity = TextEditingController();
@@ -47,8 +50,11 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     _first.dispose();
     _last.dispose();
     _phone.dispose();
+    _email.dispose();
     _addr.dispose();
     _city.dispose();
+    _state.dispose();
+    _country.dispose();
     _post.dispose();
     _shipAddr.dispose();
     _shipCity.dispose();
@@ -62,8 +68,11 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
         firstName: _first.text.trim(),
         lastName: _last.text.trim(),
         phone: _phone.text.trim(),
+        email: _email.text.trim(),
         address: _addr.text.trim(),
         city: _city.text.trim(),
+        state: _state.text.trim(),
+        country: _country.text.trim(),
         postcode: _post.text.trim(),
       );
 
@@ -73,8 +82,11 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
           firstName: _first.text.trim(),
           lastName: _last.text.trim(),
           phone: _phone.text.trim(),
+          email: _email.text.trim(),
           address: _shipAddr.text.trim(),
           city: _shipCity.text.trim(),
+          state: _state.text.trim(),
+          country: _country.text.trim(),
           postcode: _shipPost.text.trim(),
         );
 
@@ -228,13 +240,21 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                   Expanded(child: _field(_last, 'نام خانوادگی', validator: _req)),
                 ],
               ),
-              _field(_phone, 'موبایل', keyboard: TextInputType.phone, validator: _phoneReq, autofill: const [AutofillHints.telephoneNumber], maxLength: 11),
+              _field(_phone, 'موبایل', keyboard: TextInputType.phone, validator: _phoneReq, autofill: const [AutofillHints.telephoneNumber], maxLength: 15),
+              _field(_email, 'ایمیل (اختیاری)', keyboard: TextInputType.emailAddress, autofill: const [AutofillHints.email]),
               _field(_addr, 'آدرس', validator: _req, autofill: const [AutofillHints.streetAddressLine1]),
               Row(
                 children: [
                   Expanded(child: _field(_city, 'شهر', validator: _req)),
                   const SizedBox(width: 8),
                   Expanded(child: _field(_post, 'کد پستی', validator: _postReq, keyboard: TextInputType.number, autofill: const [AutofillHints.postalCode], maxLength: 10)),
+                ],
+              ),
+              Row(
+                children: [
+                  Expanded(child: _field(_state, 'استان')),
+                  const SizedBox(width: 8),
+                  Expanded(child: _field(_country, 'کشور (کد ۲ حرفی)')),
                 ],
               ),
               CheckboxListTile(
@@ -389,8 +409,11 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
 
   String? _phoneReq(String? v) {
     if (v == null || v.trim().isEmpty) return 'الزامی';
-    if (!RegExp(r'^09\d{9}$').hasMatch(v.trim())) return 'موبایل معتبر وارد کنید (09...)';
-    return null;
+    final t = v.trim().replaceAll(RegExp(r'[\s\-()]'), '');
+    // Accept Iranian 09... (10 digits) or E.164 +... (7-15 digits).
+    if (RegExp(r'^09\d{9}$').hasMatch(t)) return null;
+    if (RegExp(r'^\+?[1-9]\d{6,14}$').hasMatch(t)) return null;
+    return 'موبایل معتبر وارد کنید (09... یا +...)';
   }
 
   String? _postReq(String? v) {

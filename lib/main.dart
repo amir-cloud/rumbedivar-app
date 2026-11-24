@@ -16,6 +16,7 @@ import 'screens/login_page.dart';
 import 'screens/onboarding_page.dart';
 import 'screens/order_detail_page.dart';
 import 'screens/orders_page.dart';
+import 'screens/otp_login_page.dart';
 import 'screens/product_detail_page.dart';
 import 'screens/profile_page.dart';
 import 'screens/register_page.dart';
@@ -33,6 +34,7 @@ GoRouter createRouter(AuthState authState, {String initialLocation = '/splash'})
       if (!authState.ready) return null;
       final loggingIn = state.matchedLocation == '/login' ||
           state.matchedLocation == '/register' ||
+          state.matchedLocation == '/otp' ||
           state.matchedLocation == '/splash' ||
           state.matchedLocation == '/onboarding';
       if (!authState.loggedIn && !loggingIn) return '/login';
@@ -90,6 +92,13 @@ GoRouter createRouter(AuthState authState, {String initialLocation = '/splash'})
             pageBuilder: (context, state) => directionalSlidePage(
               state: state,
               child: const RegisterPage(),
+            ),
+          ),
+          GoRoute(
+            path: '/otp',
+            pageBuilder: (context, state) => directionalSlidePage(
+              state: state,
+              child: const OtpLoginPage(),
             ),
           ),
         ],

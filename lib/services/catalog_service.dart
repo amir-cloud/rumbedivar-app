@@ -72,11 +72,10 @@ class CatalogService {
     }
   }
 
-  /// GET /reviews then client-filter by product (plugin has no per-product
-  /// reviews route in MVP contract).
+  /// GET /reviews?product_id= then server-filtered list.
   Future<List<ProductReview>> getReviewsFor(int productId) async {
     try {
-      final j = await _api.get('/reviews');
+      final j = await _api.get('/reviews?product_id=$productId&per_page=50');
       final list = j is List
           ? j
           : (j is Map<String, dynamic> ? (j['data'] ?? j['reviews']) : null);
@@ -84,8 +83,50 @@ class CatalogService {
       return list
           .whereType<Map<String, dynamic>>()
           .map(ProductReview.fromJson)
-          .where((r) => r.productId == productId)
+          .where((r) => r.productId == 0 || r.productId == productId)
           .toList();
+    } on AppError {
+      rethrow;
+    }
+  }
+
+  /// POST /reviews — moderated on server.
+  Future<ProductReview?> submitReview({
+    required int productId,
+    required int rating,
+    required String content,
+  }) async {
+    final j = await _api.post('/reviews', {
+      'product_id': productId,
+      'rating': rating,
+      'content': content.trim(),
+    });
+    if (j is Map<String, dynamic>) {
+      final data = j['review'] is Map<String, dynamic>
+          ? j['review'] as Map<String, dynamic>
+          : j;
+      if (data['id'] != null) return ProductReview.fromJson(data);
+    }
+    return null;
+  }
+
+  /// GET /products/attributes/<slug>/terms for variation pickers.
+  Future<List<Map<String, dynamic>>> getAttributeTerms(String slug) async {
+    try {
+      final s = slug.trim();
+      if (s.isEmpty) return const [];
+      final j = await _api
+          .get('/products/attributes/${Uri.encodeComponent(s)}/terms');
+      final list = j is Map<String, dynamic>
+          ? (j['terms'] ?? j['data'] ?? const [])
+          : const [];
+      if (list is List) {
+        return list
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+      }
+      return const [];
     } on AppError {
       rethrow;
     }

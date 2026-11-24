@@ -1,6 +1,12 @@
 /// Checkout DTOs per plugin rumbedivar/v1 (Issue #2 Step 5, COD-only MVP).
 /// Server totals authoritative; app sends is_app_order=true.
 
+double _numDouble(dynamic v, [double fallback = 0]) {
+  if (v is num) return v.toDouble();
+  if (v is String) return double.tryParse(v) ?? fallback;
+  return fallback;
+}
+
 /// Offline payment gateway IDs allowed in MVP.
 const List<String> offlineGatewayIds = ['cod', 'bacs', 'cheque'];
 
@@ -25,15 +31,21 @@ class Address {
   final String firstName;
   final String lastName;
   final String phone;
+  final String email;
   final String address;
   final String city;
+  final String state;
+  final String country;
   final String postcode;
   const Address({
     this.firstName = '',
     this.lastName = '',
     this.phone = '',
+    this.email = '',
     this.address = '',
     this.city = '',
+    this.state = '',
+    this.country = '',
     this.postcode = '',
   });
 
@@ -41,8 +53,11 @@ class Address {
         'first_name': firstName,
         'last_name': lastName,
         'phone': phone,
+        if (email.isNotEmpty) 'email': email,
         'address_1': address,
         'city': city,
+        if (state.isNotEmpty) 'state': state,
+        if (country.isNotEmpty) 'country': country,
         'postcode': postcode,
       };
 }
@@ -82,7 +97,7 @@ class ShippingRate {
   factory ShippingRate.fromJson(Map<String, dynamic> j) => ShippingRate(
         id: (j['id'] ?? j['method_id'] ?? '').toString(),
         label: (j['label'] ?? j['method_title'] ?? '').toString(),
-        cost: ((j['cost'] ?? j['total'] ?? 0) as num?)?.toDouble() ?? 0,
+        cost: _numDouble(j['cost'] ?? j['total'] ?? 0),
       );
 }
 
@@ -96,12 +111,14 @@ class CouponInfo {
     final data = j['data'] is Map<String, dynamic>
         ? j['data'] as Map<String, dynamic>
         : j;
+    // Plugin shape: {coupon:{amount,...}} or flat {amount,...}.
+    final c = data['coupon'] is Map<String, dynamic>
+        ? data['coupon'] as Map<String, dynamic>
+        : data;
     return CouponInfo(
       code: code,
-      amount:
-          ((data['amount'] ?? data['discount'] ?? 0) as num?)?.toDouble() ??
-              0,
-      label: (data['label'] ?? data['message'] ?? code).toString(),
+      amount: _numDouble(c['amount'] ?? c['discount'] ?? 0),
+      label: (c['code'] ?? c['label'] ?? c['message'] ?? code).toString(),
     );
   }
 }
@@ -145,7 +162,7 @@ class PlacedOrder {
       id: ((order['id']) as num?)?.toInt() ?? 0,
       number: (order['number'] ?? order['id'] ?? '').toString(),
       status: (order['status'] ?? '').toString(),
-      total: ((order['total']) as num?)?.toDouble() ?? 0,
+      total: _numDouble(order['total']),
       appDiscountApplied: appFee,
     );
   }

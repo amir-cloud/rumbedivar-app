@@ -50,6 +50,39 @@ MockClient createMockHttpClient({
         'user': {'id': 1, 'username': 'test', 'email': 't@t.com'}
       }), 200, headers: {'content-type': 'application/json'});
     }
+    if (path.endsWith('/refresh')) {
+      final auth = request.headers['authorization'] ?? '';
+      if (auth.isEmpty) {
+        return http.Response(
+            jsonEncode({'code': 'missing_token', 'message': 'no token'}),
+            401,
+            headers: {'content-type': 'application/json'});
+      }
+      return http.Response(jsonEncode({
+        'success': true,
+        'token': token,
+        'expires_in': 86400,
+        'user': {'id': 1, 'username': 'test', 'email': 't@t.com'}
+      }), 200, headers: {'content-type': 'application/json'});
+    }
+    if (path.endsWith('/otp/request')) {
+      return http.Response(jsonEncode({
+        'success': true,
+        'phone': '+10000000000',
+        'expires_in': 300,
+        'resend_in': 60,
+        'dev_code': '123456'
+      }), 200, headers: {'content-type': 'application/json'});
+    }
+    if (path.endsWith('/otp/verify')) {
+      return http.Response(jsonEncode({
+        'success': true,
+        'token': token,
+        'expires_in': 86400,
+        'user': {'id': 1, 'username': 'test', 'email': 't@t.com'},
+        'is_new': false,
+      }), 200, headers: {'content-type': 'application/json'});
+    }
     if (path.contains('/products')) {
       return http.Response(jsonEncode({
         'success': true,

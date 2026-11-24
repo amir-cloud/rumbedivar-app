@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/app_error.dart';
 import '../providers/app_providers.dart';
 import '../providers/cart_provider.dart';
 
@@ -138,6 +139,17 @@ class ProductDetailPage extends ConsumerWidget {
                     const SizedBox(height: 12),
                     Text(p.description),
                   ],
+                  if (p.attributes.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                        'ویژگی‌ها: ${p.attributes.keys.join('، ')}',
+                        style: const TextStyle(color: Colors.grey)),
+                  ],
+                  if (p.variations.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text('${p.variations.length} تنوع موجود — در تسویه انتخاب می‌شود',
+                        style: const TextStyle(color: Colors.grey)),
+                  ],
                   const SizedBox(height: 16),
                   SizedBox(
                     height: 48,
@@ -165,6 +177,8 @@ class ProductDetailPage extends ConsumerWidget {
                   const Text('نظرات',
                       style: TextStyle(
                           fontSize: 16, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 8),
+                  _ReviewForm(productId: id),
                   const SizedBox(height: 8),
                   reviews.when(
                     loading: () => const Padding(
@@ -196,6 +210,102 @@ class ProductDetailPage extends ConsumerWidget {
               );
             },
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ReviewForm extends ConsumerStatefulWidget {
+  const _ReviewForm({required this.productId});
+  final int productId;
+
+  @override
+  ConsumerState<_ReviewForm> createState() => _ReviewFormState();
+}
+
+class _ReviewFormState extends ConsumerState<_ReviewForm> {
+  final _ctrl = TextEditingController();
+  int _rating = 5;
+  bool _sending = false;
+  String? _msg;
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    if (_ctrl.text.trim().isEmpty) {
+      setState(() => _msg = 'متن نظر را وارد کنید');
+      return;
+    }
+    setState(() {
+      _sending = true;
+      _msg = null;
+    });
+    try {
+      await ref.read(catalogServiceProvider).submitReview(
+            productId: widget.productId,
+            rating: _rating,
+            content: _ctrl.text.trim(),
+          );
+      ref.invalidate(productReviewsProvider(widget.productId));
+      if (!mounted) return;
+      setState(() {
+        _msg = 'نظر شما ثبت شد و پس از تأیید نمایش داده می‌شود';
+        _ctrl.clear();
+      });
+    } on AppError catch (e) {
+      if (!mounted) return;
+      setState(() => _msg = e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _msg = 'ثبت نظر ناموفق بود');
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Text('امتیاز شما:'),
+                const SizedBox(width: 8),
+                DropdownButton<int>(
+                  value: _rating,
+                  items: [5, 4, 3, 2, 1]
+                      .map((v) =>
+                          DropdownMenuItem(value: v, child: Text('★ $v')))
+                      .toList(),
+                  onChanged: (v) => setState(() => _rating = v ?? 5),
+                ),
+              ],
+            ),
+            TextField(
+              controller: _ctrl,
+              maxLines: 2,
+              decoration: const InputDecoration(
+                hintText: 'نظر خود را بنویسید...',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 8),
+            if (_msg != null) Text(_msg!),
+            ElevatedButton(
+              onPressed: _sending ? null : _send,
+              child: Text(_sending ? '...' : 'ثبت نظر'),
+            ),
+          ],
         ),
       ),
     );

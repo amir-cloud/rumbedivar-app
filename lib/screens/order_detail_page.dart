@@ -2,17 +2,49 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/app_error.dart';
 import '../providers/app_providers.dart';
 import '../widgets/price.dart';
 
-/// Order detail with items + App Discount flag (Step 6).
-class OrderDetailPage extends ConsumerWidget {
+/// Order detail with items + App Discount flag + pay action (Step 6).
+class OrderDetailPage extends ConsumerStatefulWidget {
   const OrderDetailPage({super.key, required this.id});
   final int id;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final detail = ref.watch(orderDetailProvider(id));
+  ConsumerState<OrderDetailPage> createState() => _OrderDetailPageState();
+}
+
+class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
+  bool _paying = false;
+  String? _payMsg;
+
+  Future<void> _pay(String? method) async {
+    setState(() {
+      _paying = true;
+      _payMsg = null;
+    });
+    try {
+      await ref
+          .read(ordersServiceProvider)
+          .payOrder(widget.id, paymentMethod: method);
+      ref.invalidate(orderDetailProvider(widget.id));
+      if (!mounted) return;
+      setState(() => _payMsg = 'پرداخت ثبت شد');
+    } on AppError catch (e) {
+      if (!mounted) return;
+      setState(() => _payMsg = e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _payMsg = 'پرداخت ناموفق بود');
+    } finally {
+      if (mounted) setState(() => _paying = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final detail = ref.watch(orderDetailProvider(widget.id));
     final statuses = ref.watch(orderStatusesProvider);
     final boot = ref.watch(bootProvider);
     final currency = boot.maybeWhen(
@@ -33,8 +65,8 @@ class OrderDetailPage extends ConsumerWidget {
         textDirection: TextDirection.rtl,
         child: RefreshIndicator(
           onRefresh: () async {
-            ref.invalidate(orderDetailProvider(id));
-            await ref.read(orderDetailProvider(id).future);
+            ref.invalidate(orderDetailProvider(widget.id));
+            await ref.read(orderDetailProvider(widget.id).future);
           },
           child: detail.when(
             loading: () =>
@@ -48,8 +80,8 @@ class OrderDetailPage extends ConsumerWidget {
                 ),
                 Center(
                   child: ElevatedButton(
-                    onPressed: () =>
-                        ref.invalidate(orderDetailProvider(id)),
+                            onPressed: () =>
+                                ref.invalidate(orderDetailProvider(widget.id)),
                     child: const Text('تلاش مجدد'),
                   ),
                 ),
@@ -96,6 +128,28 @@ class OrderDetailPage extends ConsumerWidget {
                             const Text('تخفیف اپ اعمال شد ✓',
                                 style: TextStyle(
                                     color: Colors.green)),
+                          const SizedBox(height: 12),
+                          if (o.status == 'pending' ||
+                              o.status == 'on-hold' ||
+                              o.status == 'failed')
+                            SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                onPressed: _paying
+                                    ? null
+                                    : () => _pay(o.paymentMethod.isEmpty
+                                        ? null
+                                        : o.paymentMethod),
+                                child: Text(_paying
+                                    ? 'در حال پرداخت...'
+                                    : 'پرداخت سفارش'),
+                              ),
+                            ),
+                          if (_payMsg != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Text(_payMsg!),
+                            ),
                         ],
                       ),
                     ),
