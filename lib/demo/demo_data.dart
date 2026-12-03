@@ -1,0 +1,262 @@
+import '../models/customer.dart';
+import '../models/landing.dart';
+import '../models/order.dart';
+import '../models/product.dart';
+import '../models/store_config.dart';
+import '../models/user.dart';
+
+/// Offline seed data for presentation demo (no API).
+/// All images point to the bundled logo so the demo works airplane-mode.
+/// [DemoImage] renders these as nice placeholders.
+const String kDemoAssetImage = 'assets/images/logo.png';
+
+final User demoUser = User(
+  id: 1,
+  username: 'demo',
+  email: 'demo@roombedivar.local',
+  displayName: 'کاربر نمایشی',
+  roles: ['customer'],
+);
+
+const Customer demoCustomer = Customer(
+  id: 1,
+  username: 'demo',
+  email: 'demo@roombedivar.local',
+  firstName: 'کاربر',
+  lastName: 'نمایشی',
+  phone: '09120000000',
+);
+
+const StoreInfo demoStore = StoreInfo(
+  currencySymbol: 'تومان',
+  numDecimals: 0,
+  minOrderAmount: 0,
+  maxQuantityPerItem: 5,
+  orderingEnabled: true,
+);
+
+const AppConfig demoConfig = AppConfig(
+  enableRegistration: true,
+  orderNotesEnabled: true,
+);
+
+const LandingData demoLanding = LandingData(
+  heroTitle: 'روم به دیوار (نسخه نمایشی)',
+  heroSubtitle: 'هرچیزی که روتون نمیشه بخرید!',
+  heroImage: kDemoAssetImage,
+  ctaText: 'مشاهده کاتالوگ',
+  ctaUrl: '/catalog',
+  showCategories: true,
+  showFeatured: true,
+  showBestsellers: true,
+  showNewArrivals: false,
+  onboardingEnabled: true,
+  onboardingSlides: [
+    OnboardingSlide(
+      image: kDemoAssetImage,
+      title: 'به روم به دیوار خوش آمدید',
+      content: 'هرچیزی که روتون نمیشه بخرید — راحت، محرمانه و بدون قضاوت.',
+    ),
+    OnboardingSlide(
+      image: kDemoAssetImage,
+      title: 'تحویل کاملاً محرمانه',
+      content: 'بسته‌بندی ساده و بدون لوگو؛ حریم خصوصی شما خط قرمز ماست.',
+    ),
+    OnboardingSlide(
+      image: kDemoAssetImage,
+      title: 'پرداخت امن در محل',
+      content: 'پرداخت هنگام تحویل و پیگیری آسان از بخش سفارش‌ها. بزن بریم!',
+    ),
+  ],
+);
+
+const AppDiscount demoDiscount = AppDiscount(
+  label: '۱۰٪ تخفیف اپلیکیشن (نمایشی)',
+  amount: 50000,
+);
+
+final List<ProductCategory> demoCategories = const [
+  ProductCategory(id: 1, name: 'مراقبت شخصی', slug: 'personal-care', count: 4, image: kDemoAssetImage),
+  ProductCategory(id: 2, name: 'آرایشی', slug: 'cosmetics', count: 3, image: kDemoAssetImage),
+  ProductCategory(id: 3, name: 'عطر و ادکلن', slug: 'perfume', count: 3, image: kDemoAssetImage),
+  ProductCategory(id: 4, name: 'تخفیف‌دارها', slug: 'sale', count: 2, image: kDemoAssetImage),
+];
+
+final List<Product> demoProducts = [
+  const Product(
+    id: 101, name: 'کرم مرطوب‌کننده آلوئه‌ورا', slug: 'aloe-moisturizer',
+    type: 'simple', price: '۱۸۹٬۰۰۰', regularPrice: '۲۴۹٬۰۰۰',
+    onSale: true, rating: 4.5, ratingCount: 132,
+    inStock: true, stockQuantity: 20, stockStatus: 'instock',
+    gallery: [kDemoAssetImage], image: kDemoAssetImage,
+    images: [kDemoAssetImage],
+    description: 'کرم مرطوب‌کننده سبک با عصاره آلوئه‌ورا، مناسب استفاده روزانه. (داده نمایشی)',
+    shortDescription: 'مرطوب‌کننده روزانه — نسخه نمایشی',
+    categoryIds: [1], relatedIds: [102, 103],
+  ),
+  const Product(
+    id: 102, name: 'شامپو بدن لاکچری', slug: 'luxury-bodywash',
+    type: 'simple', price: '۱۴۵٬۰۰۰', regularPrice: '۱۴۵٬۰۰۰',
+    rating: 4.2, ratingCount: 87,
+    inStock: true, stockQuantity: 35, stockStatus: 'instock',
+    gallery: [kDemoAssetImage], image: kDemoAssetImage,
+    images: [kDemoAssetImage],
+    description: 'شامپو بدن با رایحه ملایم و ماندگار. (داده نمایشی)',
+    shortDescription: 'شامپو بدن — نسخه نمایشی',
+    categoryIds: [1], relatedIds: [101, 104],
+  ),
+  const Product(
+    id: 103, name: 'رژ لب مات مخملی', slug: 'velvet-lipstick',
+    type: 'simple', price: '۲۲۰٬۰۰۰', regularPrice: '۲۹۰٬۰۰۰', salePrice: '۲۲۰٬۰۰۰',
+    onSale: true, rating: 4.8, ratingCount: 210,
+    inStock: true, stockQuantity: 15, stockStatus: 'instock',
+    gallery: [kDemoAssetImage], image: kDemoAssetImage,
+    images: [kDemoAssetImage],
+    description: 'رژ لب مات با پوشش مخملی و ماندگاری بالا. (داده نمایشی)',
+    shortDescription: 'رژ لب مات — نسخه نمایشی',
+    categoryIds: [2], relatedIds: [101, 105],
+  ),
+  const Product(
+    id: 104, name: 'ادکلن شب ماندگار', slug: 'night-perfume',
+    type: 'simple', price: '۸۹۰٬۰۰۰', regularPrice: '۸۹۰٬۰۰۰',
+    rating: 4.9, ratingCount: 64,
+    inStock: true, stockQuantity: 8, stockStatus: 'instock',
+    gallery: [kDemoAssetImage], image: kDemoAssetImage,
+    images: [kDemoAssetImage],
+    description: 'ادکلن گرم و ماندگار مناسب مهمانی شب. (داده نمایشی)',
+    shortDescription: 'ادکلن شب — نسخه نمایشی',
+    categoryIds: [3], relatedIds: [103, 106],
+  ),
+  const Product(
+    id: 105, name: 'ست بهداشتی سفر', slug: 'travel-kit',
+    type: 'simple', price: '۳۲۰٬۰۰۰', regularPrice: '۳۲۰٬۰۰۰',
+    rating: 4.0, ratingCount: 41,
+    inStock: true, stockQuantity: 25, stockStatus: 'instock',
+    gallery: [kDemoAssetImage], image: kDemoAssetImage,
+    images: [kDemoAssetImage],
+    description: 'ست مسافرتی شامل شامپو، لوسیون و کیف. (داده نمایشی)',
+    shortDescription: 'ست سفر — نسخه نمایشی',
+    categoryIds: [1, 2], relatedIds: [101, 102],
+  ),
+  const Product(
+    id: 106, name: 'عطر خنک روزانه', slug: 'fresh-daily',
+    type: 'simple', price: '۶۵۰٬۰۰۰', regularPrice: '۷۵۰٬۰۰۰', salePrice: '۶۵۰٬۰۰۰',
+    onSale: true, rating: 4.6, ratingCount: 98,
+    inStock: true, stockQuantity: 12, stockStatus: 'instock',
+    gallery: [kDemoAssetImage], image: kDemoAssetImage,
+    images: [kDemoAssetImage],
+    description: 'عطر خنک مرکباتی مناسب استفاده روزانه. (داده نمایشی)',
+    shortDescription: 'عطر روزانه — نسخه نمایشی',
+    categoryIds: [3], relatedIds: [104, 102],
+  ),
+  const Product(
+    id: 107, name: 'ماسک صورت خاک رس', slug: 'clay-mask',
+    type: 'simple', price: '۱۷۵٬۰۰۰', regularPrice: '۱۷۵٬۰۰۰',
+    rating: 3.9, ratingCount: 55,
+    inStock: false, stockQuantity: 0, stockStatus: 'outofstock',
+    gallery: [kDemoAssetImage], image: kDemoAssetImage,
+    images: [kDemoAssetImage],
+    description: 'ماسک پاکسازی عمیق پوست (ناموجود — برای نمایش حالت اتمام موجودی).',
+    shortDescription: 'ماسک خاک رس — ناموجود',
+    categoryIds: [1], relatedIds: [101, 105],
+  ),
+  const Product(
+    id: 108, name: 'لوسیون بدن وانیلی', slug: 'vanilla-lotion',
+    type: 'simple', price: '۱۹۵٬۰۰۰', regularPrice: '۱۹۵٬۰۰۰',
+    rating: 4.3, ratingCount: 73,
+    inStock: true, stockQuantity: 30, stockStatus: 'instock',
+    gallery: [kDemoAssetImage], image: kDemoAssetImage,
+    images: [kDemoAssetImage],
+    description: 'لوسیون بدن با رایحه وانیل. (داده نمایشی)',
+    shortDescription: 'لوسیون وانیلی — نسخه نمایشی',
+    categoryIds: [1], relatedIds: [102, 106],
+  ),
+  const Product(
+    id: 109, name: 'خط چشم ضدآب', slug: 'waterproof-eyeliner',
+    type: 'simple', price: '۱۱۰٬۰۰۰', regularPrice: '۱۴۰٬۰۰۰', salePrice: '۱۱۰٬۰۰۰',
+    onSale: true, rating: 4.1, ratingCount: 88,
+    inStock: true, stockQuantity: 40, stockStatus: 'instock',
+    gallery: [kDemoAssetImage], image: kDemoAssetImage,
+    images: [kDemoAssetImage],
+    description: 'خط چشم ضدآب با نوک دقیق. (داده نمایشی)',
+    shortDescription: 'خط چشم — نسخه نمایشی',
+    categoryIds: [2], relatedIds: [103, 105],
+  ),
+  const Product(
+    id: 110, name: 'اسپری بدن خنک', slug: 'cool-body-spray',
+    type: 'simple', price: '۹۸٬۰۰۰', regularPrice: '۹۸٬۰۰۰',
+    rating: 3.8, ratingCount: 29,
+    inStock: true, stockQuantity: 50, stockStatus: 'instock',
+    gallery: [kDemoAssetImage], image: kDemoAssetImage,
+    images: [kDemoAssetImage],
+    description: 'اسپری بدن خنک تابستانه. (داده نمایشی)',
+    shortDescription: 'اسپری بدن — نسخه نمایشی',
+    categoryIds: [3], relatedIds: [104, 106],
+  ),
+  const Product(
+    id: 111, name: 'پک هدیه ویژه', slug: 'gift-pack',
+    type: 'simple', price: '۴۹۰٬۰۰۰', regularPrice: '۵۹۰٬۰۰۰', salePrice: '۴۹۰٬۰۰۰',
+    onSale: true, rating: 4.7, ratingCount: 150,
+    inStock: true, stockQuantity: 10, stockStatus: 'instock',
+    gallery: [kDemoAssetImage], image: kDemoAssetImage,
+    images: [kDemoAssetImage],
+    description: 'پک هدیه شامل سه محصول پرفروش با جعبه کادویی. (داده نمایشی)',
+    shortDescription: 'پک هدیه — نسخه نمایشی',
+    categoryIds: [2, 3], relatedIds: [103, 104],
+  ),
+  const Product(
+    id: 112, name: 'ژل شستشوی صورت', slug: 'face-wash',
+    type: 'simple', price: '۱۳۵٬۰۰۰', regularPrice: '۱۳۵٬۰۰۰',
+    rating: 4.4, ratingCount: 66,
+    inStock: true, stockQuantity: 22, stockStatus: 'instock',
+    gallery: [kDemoAssetImage], image: kDemoAssetImage,
+    images: [kDemoAssetImage],
+    description: 'ژل شستشوی ملایم مناسب پوست حساس. (داده نمایشی)',
+    shortDescription: 'ژل شستشو — نسخه نمایشی',
+    categoryIds: [1], relatedIds: [101, 108],
+  ),
+];
+
+final List<ProductReview> demoReviews = [
+  const ProductReview(id: 1, productId: 101, reviewer: 'سارا', rating: 5, review: 'بافت سبکی داره و زود جذب میشه. راضی‌ام. (نمایشی)', date: '۱۴۰۳/۰۸/۰۱'),
+  const ProductReview(id: 2, productId: 101, reviewer: 'نگار', rating: 4, review: 'بوش ملایمه، برای پوست خشک خوبه. (نمایشی)', date: '۱۴۰۳/۰۷/۲۰'),
+  const ProductReview(id: 3, productId: 103, reviewer: 'مریم', rating: 5, review: 'رنگش عالیه و موندگاریش بالاست. (نمایشی)', date: '۱۴۰۳/۰۸/۰۵'),
+  const ProductReview(id: 4, productId: 104, reviewer: 'علی', rating: 5, review: 'پخش بوی فوق‌العاده برای مهمونی. (نمایشی)', date: '۱۴۰۳/۰۷/۱۵'),
+];
+
+final List<PaymentGateway> demoGateways = const [
+  PaymentGateway(id: 'cod', title: 'پرداخت در محل (نمایشی)', enabled: true),
+  PaymentGateway(id: 'bacs', title: 'کارت به کارت (نمایشی)', enabled: true),
+];
+
+final List<ShippingRate> demoShippingRates = const [
+  ShippingRate(id: 'flat_rate', label: 'پست پیشتاز (نمایشی)', cost: 45000),
+  ShippingRate(id: 'free_shipping', label: 'ارسال عادی (نمایشی)', cost: 0),
+];
+
+final Map<String, String> demoOrderStatuses = const {
+  'pending': 'در انتظار پرداخت',
+  'processing': 'در حال پردازش',
+  'completed': 'تکمیل شده',
+  'cancelled': 'لغو شده',
+};
+
+final List<OrderSummary> demoOrders = [
+  const OrderSummary(id: 9001, number: '9001', status: 'completed', total: 520000, date: '۱۴۰۳/۰۸/۰۱', itemCount: 2),
+  const OrderSummary(id: 9002, number: '9002', status: 'processing', total: 890000, date: '۱۴۰۳/۰۸/۰۵', itemCount: 1),
+  const OrderSummary(id: 9003, number: '9003', status: 'pending', total: 334000, date: '۱۴۰۳/۰۸/۰۸', itemCount: 3),
+];
+
+const OrderDetail demoOrderDetail = OrderDetail(
+  id: 9001,
+  number: '9001',
+  status: 'completed',
+  total: 520000,
+  date: '۱۴۰۳/۰۸/۰۱',
+  paymentMethod: 'پرداخت در محل (نمایشی)',
+  items: [
+    OrderItem(name: 'کرم مرطوب‌کننده آلوئه‌ورا', quantity: 2, total: 378000),
+    OrderItem(name: 'شامپو بدن لاکچری', quantity: 1, total: 145000),
+  ],
+  appDiscountApplied: true,
+);

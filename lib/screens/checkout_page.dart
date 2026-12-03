@@ -6,6 +6,7 @@ import '../core/app_error.dart';
 import '../models/order.dart';
 import '../providers/app_providers.dart';
 import '../providers/cart_provider.dart';
+import '../widgets/order_success_sheet.dart';
 import '../widgets/price.dart';
 
 /// Real COD-only checkout (Issue #2 Step 5).
@@ -156,24 +157,11 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
           );
       await ref.read(cartProvider.notifier).clear();
       if (!mounted) return;
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => AlertDialog(
-          title: const Text('سفارش ثبت شد', textDirection: TextDirection.rtl),
-          content: Text(
-            'شماره سفارش: ${order.number}\n'
-            '${order.appDiscountApplied ? 'تخفیف اپ اعمال شد\n' : ''}'
-            'پیگیری از بخش سفارش‌ها در دسترس است.',
-            textDirection: TextDirection.rtl,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => context.go('/orders'),
-              child: const Text('مشاهده سفارش‌ها'),
-            ),
-          ],
-        ),
+      await showOrderSuccessSheet(
+        context,
+        order,
+        onViewOrders: () => context.go('/orders'),
+        onContinue: () => context.go('/catalog'),
       );
     } on AppError catch (e) {
       if (!mounted) return;

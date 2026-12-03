@@ -1,10 +1,10 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../providers/app_providers.dart';
 import '../providers/cart_provider.dart';
+import '../widgets/demo_image.dart';
 import '../widgets/price.dart';
 
 /// Local cart page (Issue #2 Step 4).
@@ -56,16 +56,10 @@ class CartPage extends ConsumerWidget {
                           return Card(
                             child: ListTile(
                               leading: it.image.isNotEmpty
-                                  ? ClipRRect(
-                                      borderRadius: BorderRadius.circular(8),
-                                      child: CachedNetworkImage(
-                                        imageUrl: it.image,
-                                        width: 56,
-                                        height: 56,
-                                        fit: BoxFit.cover,
-                                        errorWidget: (_, __, ___) =>
-                                            const Icon(Icons.image),
-                                      ),
+                                  ? SizedBox(
+                                      width: 56,
+                                      height: 56,
+                                      child: DemoImage(url: it.image, borderRadius: 8),
                                     )
                                   : const Icon(Icons.image),
                               title: Text(it.name,

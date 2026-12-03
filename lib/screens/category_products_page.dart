@@ -1,10 +1,10 @@
-﻿import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../models/product.dart';
 import '../providers/app_providers.dart';
+import '../widgets/demo_image.dart';
 import '../widgets/skeleton.dart';
 
 /// Products for a single category (opened from catalog category list).
@@ -127,11 +127,7 @@ class _CategoryProductsPageState extends ConsumerState<CategoryProductsPage> {
                 fit: StackFit.expand,
                 children: [
                   p.image.isNotEmpty
-                      ? CachedNetworkImage(
-                          imageUrl: p.image,
-                          fit: BoxFit.cover,
-                          errorWidget: (_, __, ___) => const Icon(Icons.image),
-                        )
+                      ? DemoImage(url: p.image, borderRadius: 0)
                       : const Icon(Icons.image),
                   if (p.onSale)
                     Positioned(

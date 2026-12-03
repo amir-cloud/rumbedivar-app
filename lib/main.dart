@@ -5,8 +5,11 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'config/demo_config.dart';
 import 'core/page_transitions.dart';
 import 'core/router_support.dart';
+import 'demo/demo_services.dart';
+import 'providers/app_providers.dart';
 import 'screens/cart_page.dart';
 import 'screens/catalog_page.dart';
 import 'screens/category_products_page.dart';
@@ -244,7 +247,19 @@ void main() async {
         ),
       );
   await appAuthState.boot();
-  runApp(ProviderScope(child: MainApp(router: createRouter(appAuthState))));
+  runApp(ProviderScope(
+    overrides: kDemoMode
+        ? [
+            authServiceProvider.overrideWithValue(DemoAuthService()),
+            storeServiceProvider.overrideWithValue(DemoStoreService()),
+            catalogServiceProvider.overrideWithValue(DemoCatalogService()),
+            checkoutServiceProvider.overrideWithValue(DemoCheckoutService()),
+            ordersServiceProvider.overrideWithValue(DemoOrdersService()),
+            customerServiceProvider.overrideWithValue(DemoCustomerService()),
+          ]
+        : const [],
+    child: MainApp(router: createRouter(appAuthState)),
+  ));
 }
 
 class MainApp extends StatelessWidget {

@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +7,7 @@ import '../core/router_support.dart';
 import '../models/landing.dart';
 import '../providers/app_providers.dart';
 import '../widgets/animated_brand_background.dart';
+import '../widgets/demo_image.dart';
 
 const String kOnboardingSeenKey = 'onboarding_seen_v1';
 
@@ -78,7 +78,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                   onPressed: _finish,
                   child: const Text(
                     'رد کردن',
-                    style: TextStyle(fontSize: 15),
+                    style: TextStyle(fontSize: 15, color: Colors.white),
                   ),
                 ),
               ),
@@ -104,7 +104,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                           width: active ? 22 : 8,
                           height: 8,
                           decoration: BoxDecoration(
-                            color: active ? Colors.black54 : Colors.black26,
+                            color: active
+                                ? Colors.white
+                                : Colors.white.withValues(alpha: 0.4),
                             borderRadius: BorderRadius.circular(8),
                           ),
                         );
@@ -132,7 +134,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                         ),
                         child: Text(
                           isLast ? 'شروع کنید' : 'بعدی',
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                          style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white),
                         ),
                       ),
                     ),
@@ -166,17 +171,9 @@ class _SlideView extends StatelessWidget {
                 borderRadius: BorderRadius.circular(24),
               ),
               clipBehavior: Clip.antiAlias,
-              child: CachedNetworkImage(
-                imageUrl: slide.image,
-                fit: BoxFit.cover,
-                placeholder: (_, __) => const Center(
-                  child: CircularProgressIndicator(),
-                ),
-                errorWidget: (_, __, ___) => const Icon(
-                  Icons.image_outlined,
-                  color: null,
-                  size: 64,
-                ),
+              child: DemoImage(
+                url: slide.image,
+                borderRadius: 24,
               ),
             )
           else
@@ -197,6 +194,7 @@ class _SlideView extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.w800,
+                color: Colors.white,
               ),
             ),
           if (slide.title.isNotEmpty && slide.content.isNotEmpty)
@@ -209,6 +207,7 @@ class _SlideView extends StatelessWidget {
               style: TextStyle(
                 fontSize: 16,
                 height: 1.6,
+                color: Colors.white.withValues(alpha: 0.92),
               ),
             ),
         ],

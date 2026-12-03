@@ -1,10 +1,10 @@
-﻿import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../providers/app_providers.dart';
 import '../services/app_lock_service.dart';
+import '../widgets/demo_image.dart';
 
 /// Home / Landing (Issue #2 Step 2).
 /// Driven by GET /landing + GET /store + GET /config - no app change needed
@@ -142,20 +142,12 @@ class _HomePageState extends ConsumerState<HomePage> {
                               Theme.of(context).colorScheme.onSurfaceVariant)),
                   if ((landing.heroImage as String).isNotEmpty) ...[
                     const SizedBox(height: 12),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: CachedNetworkImage(
-                        imageUrl: landing.heroImage as String,
-                        height: 160,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                        memCacheWidth: 800,
-                        maxWidthDiskCache: 800,
-                        placeholder: (_, __) => Container(
-                          height: 160,
-                          color: Colors.black12,
-                        ),
-                        errorWidget: (_, __, ___) => const SizedBox.shrink(),
+                    SizedBox(
+                      height: 160,
+                      width: double.infinity,
+                      child: DemoImage(
+                        url: landing.heroImage as String,
+                        borderRadius: 12,
                       ),
                     ),
                   ],
@@ -244,17 +236,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                             children: [
                               Expanded(
                                 child: img.isNotEmpty
-                                    ? CachedNetworkImage(
-                                        imageUrl: img,
-                                        fit: BoxFit.cover,
-                                        memCacheWidth: 400,
-                                        maxWidthDiskCache: 800,
-                                        placeholder: (_, __) => Container(
-                                          color: Colors.black12,
-                                        ),
-                                        errorWidget: (_, __, ___) =>
-                                            const Icon(Icons.image),
-                                      )
+                                    ? DemoImage(url: img, borderRadius: 0)
                                     : const Icon(Icons.image),
                               ),
                               Padding(

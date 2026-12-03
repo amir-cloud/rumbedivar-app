@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../config/demo_config.dart';
 import '../core/router_support.dart';
 import '../providers/app_providers.dart';
 import '../providers/cart_provider.dart';
+import 'demo_banner.dart';
 
 /// Route-aware AppBar for tab shell — stays fixed outside page transitions.
 class ShellAppBar extends ConsumerWidget implements PreferredSizeWidget {
@@ -48,7 +50,16 @@ class ShellAppBar extends ConsumerWidget implements PreferredSizeWidget {
     switch (loc) {
       case '/home':
         return AppBar(
-          title: const Text('روم به دیوار'),
+          title: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('روم به دیوار'),
+              if (kDemoMode) ...[
+                const SizedBox(width: 8),
+                const DemoBanner(),
+              ],
+            ],
+          ),
           actions: [
             IconButton(
               tooltip: 'پروفایل',

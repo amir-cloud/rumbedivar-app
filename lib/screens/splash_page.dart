@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../config/demo_config.dart';
 import '../providers/app_providers.dart';
 import '../widgets/animated_brand_background.dart';
 
@@ -36,7 +37,9 @@ class _SplashPageState extends ConsumerState<SplashPage> {
     if (!mounted) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final seen = prefs.getBool(_kOnboardingSeenKey) ?? false;
+      // Demo builds always showcase onboarding on launch (presentation mode).
+      final seen =
+          kDemoMode ? false : (prefs.getBool(_kOnboardingSeenKey) ?? false);
       final token = await ref.read(authServiceProvider).getToken();
       // Warm boot cache (best-effort, ignore failures offline).
       dynamic boot;

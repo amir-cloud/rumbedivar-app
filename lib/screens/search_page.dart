@@ -1,12 +1,12 @@
 ﻿import 'dart:async';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../models/product.dart';
 import '../providers/app_providers.dart';
+import '../widgets/demo_image.dart';
 import '../widgets/skeleton.dart';
 
 /// Product search page (moved from catalog).
@@ -149,11 +149,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
           children: [
             Expanded(
               child: p.image.isNotEmpty
-                  ? CachedNetworkImage(
-                      imageUrl: p.image,
-                      fit: BoxFit.cover,
-                      errorWidget: (_, __, ___) => const Icon(Icons.image),
-                    )
+                  ? DemoImage(url: p.image, borderRadius: 0)
                   : const Icon(Icons.image),
             ),
             Padding(

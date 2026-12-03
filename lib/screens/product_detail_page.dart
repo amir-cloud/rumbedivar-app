@@ -1,11 +1,11 @@
-﻿import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/app_error.dart';
 import '../providers/app_providers.dart';
 import '../providers/cart_provider.dart';
+import '../widgets/demo_image.dart';
 
 /// Product detail + reviews (Issue #2 Step 3).
 class ProductDetailPage extends ConsumerWidget {
@@ -79,14 +79,9 @@ class ProductDetailPage extends ConsumerWidget {
                       height: 240,
                       child: PageView.builder(
                         itemCount: gallery.length,
-                        itemBuilder: (_, i) => ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: CachedNetworkImage(
-                            imageUrl: gallery[i],
-                            fit: BoxFit.cover,
-                            errorWidget: (_, __, ___) =>
-                                const Icon(Icons.image, size: 64),
-                          ),
+                        itemBuilder: (_, i) => DemoImage(
+                          url: gallery[i],
+                          borderRadius: 12,
                         ),
                       ),
                     ),

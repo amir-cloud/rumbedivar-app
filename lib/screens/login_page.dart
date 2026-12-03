@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../config/demo_config.dart';
 import '../core/router_support.dart';
 import '../providers/app_providers.dart';
 
@@ -26,6 +27,24 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     _usernameController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _demoLogin() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final result = await ref.read(authServiceProvider).login('demo', 'demo');
+    if (!mounted) return;
+    setState(() => _loading = false);
+    if (result.success) {
+      final token = await ref.read(authServiceProvider).getToken();
+      appAuthState.setToken(token ?? 'demo-token');
+      if (!mounted) return;
+      context.go('/home');
+    } else {
+      setState(() => _error = result.error ?? 'ورود نمایشی ناموفق بود');
+    }
   }
 
   Future<void> _submit() async {
@@ -197,6 +216,37 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             ),
                           ),
                         ),
+                        if (kDemoMode) ...[
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 52,
+                            child: ElevatedButton.icon(
+                              onPressed: _loading ? null : _demoLogin,
+                              icon: const Icon(Icons.play_circle_outline),
+                              label: const Text(
+                                'ورود نمایشی (بدون اینترنت)',
+                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                              ),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.amber.shade700,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14)),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'در حالت دمو هیچ داده‌ای به سرور ارسال نمی‌شود',
+                            style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.85),
+                                fontSize: 12),
+                            textDirection: TextDirection.rtl,
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
                         if (registrationEnabled) ...[
                           Row(
                             children: [
