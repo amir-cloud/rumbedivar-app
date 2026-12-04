@@ -2,11 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../config/demo_config.dart';
 import '../core/app_error.dart';
 import '../core/router_support.dart';
 import '../models/customer.dart';
 import '../providers/app_providers.dart';
 import '../providers/cart_provider.dart';
+import '../widgets/button_styles/button_style_switcher.dart';
+import '../widgets/button_styles/styled_button.dart';
+import '../widgets/input_styles/input_style.dart';
+import '../widgets/input_styles/input_style_switcher.dart';
+import '../widgets/input_styles/styled_field.dart';
 
 /// Profile: GET/PUT /customer (Issue #2 Step 6).
 class ProfilePage extends ConsumerStatefulWidget {
@@ -152,6 +158,30 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               children: [
                 Text('نام کاربری: ${c.username}',
                     style: TextStyle(color: scheme.onSurfaceVariant)),
+                if (kDemoMode) ...[
+                  const SizedBox(height: 8),
+                  const InputStyleSwitcher(),
+                  const SizedBox(height: 8),
+                  const AppButtonStyleSwitcher(),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: StyledButton(
+                      label: 'پیش‌نمایش زنده دکمه',
+                      icon: Icons.play_arrow_rounded,
+                      fontSize: 15,
+                      onPressed: () {
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(
+                            const SnackBar(
+                                content: Text('این پیش‌نمایش استایل دکمه است')),
+                          );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                ],
                 const SizedBox(height: 12),
                 _field(_first, 'نام'),
                 _field(_last, 'نام خانوادگی'),
@@ -186,13 +216,16 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                       ),
                     ),
                   ),
-                SizedBox(
-                  height: 48,
-                  child: FilledButton(
-                    onPressed: _saving ? null : () => _save(c.id, c.username),
-                    child: Text(_saving ? 'در حال ذخیره...' : 'ذخیره'),
-                  ),
+              SizedBox(
+                height: 48,
+                child: StyledButton(
+                  label: _saving ? 'در حال ذخیره...' : 'ذخیره',
+                  fontSize: 14,
+                  loading: _saving,
+                  onPressed:
+                      _saving ? null : () => _save(c.id, c.username),
                 ),
+              ),
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
                   onPressed: () => context.go('/orders'),
@@ -216,16 +249,28 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
 
   Widget _field(TextEditingController c, String label,
       {TextInputType? keyboard, String? Function(String?)? validator}) {
+    final demoStyle =
+        kDemoMode ? ref.watch(inputStyleProvider) : InputStyle.current;
+    final demoStyled = demoStyle != InputStyle.current;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: TextFormField(
-        controller: c,
-        keyboardType: keyboard,
-        validator: validator ??
-            (v) => (v == null || v.trim().isEmpty) ? 'الزامی' : null,
-        decoration: InputDecoration(
-          labelText: label,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      child: StyledField.wrap(
+        demoStyle,
+        TextFormField(
+          controller: c,
+          keyboardType: keyboard,
+          validator: validator ??
+              (v) => (v == null || v.trim().isEmpty) ? 'الزامی' : null,
+          style: demoStyled ? StyledField.textStyle(demoStyle) : null,
+          cursorColor:
+              demoStyled ? StyledField.cursorColor(demoStyle) : null,
+          decoration: demoStyled
+              ? StyledField.decoration(demoStyle, label: label, hint: label)
+              : InputDecoration(
+                  labelText: label,
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                ),
         ),
       ),
     );

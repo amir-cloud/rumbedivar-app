@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../config/demo_config.dart';
 import '../core/app_error.dart';
 import '../models/order.dart';
 import '../providers/app_providers.dart';
 import '../providers/cart_provider.dart';
+import '../widgets/button_styles/styled_button.dart';
+import '../widgets/input_styles/input_style.dart';
+import '../widgets/input_styles/styled_field.dart';
 import '../widgets/order_success_sheet.dart';
 import '../widgets/price.dart';
 
@@ -379,11 +383,13 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
               const SizedBox(height: 12),
               SizedBox(
                 height: 52,
-                child: ElevatedButton(
-                  onPressed: (_submitting || blocked) ? null : _submit,
-                  child: Text(_submitting
+                child: StyledButton(
+                  label: _submitting
                       ? 'در حال ثبت...'
-                      : 'ثبت سفارش — ${formatPrice(total, currency: currency, decimals: decimals)}'),
+                      : 'ثبت سفارش — ${formatPrice(total, currency: currency, decimals: decimals)}',
+                  fontSize: 14,
+                  loading: _submitting,
+                  onPressed: (_submitting || blocked) ? null : _submit,
                 ),
               ),
             ],
@@ -416,26 +422,40 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
       int maxLines = 1,
       Iterable<String>? autofill,
       int? maxLength}) {
+    final demoStyle =
+        kDemoMode ? ref.watch(inputStyleProvider) : InputStyle.current;
+    final demoStyled = demoStyle != InputStyle.current;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: TextFormField(
-        controller: c,
-        validator: validator,
-        keyboardType: keyboard,
-        maxLines: maxLines,
-        autofillHints: autofill,
-        maxLength: maxLength,
-        decoration: InputDecoration(
-          labelText: label,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-          isDense: true,
-          counterText: '',
-          errorStyle: TextStyle(
-            color: Theme.of(context).colorScheme.error,
-            fontSize: 12.5,
-            height: 1.3,
-          ),
-          errorMaxLines: 2,
+      child: StyledField.wrap(
+        demoStyle,
+        TextFormField(
+          controller: c,
+          validator: validator,
+          keyboardType: keyboard,
+          maxLines: maxLines,
+          autofillHints: autofill,
+          maxLength: maxLength,
+          style: demoStyled ? StyledField.textStyle(demoStyle) : null,
+          cursorColor: demoStyled
+              ? StyledField.cursorColor(demoStyle)
+              : null,
+          decoration: demoStyled
+              ? StyledField.decoration(demoStyle,
+                  label: label, hint: label)
+              : InputDecoration(
+                  labelText: label,
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                  isDense: true,
+                  counterText: '',
+                  errorStyle: TextStyle(
+                    color: Theme.of(context).colorScheme.error,
+                    fontSize: 12.5,
+                    height: 1.3,
+                  ),
+                  errorMaxLines: 2,
+                ),
         ),
       ),
     );

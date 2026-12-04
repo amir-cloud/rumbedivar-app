@@ -2,9 +2,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../config/demo_config.dart';
 import '../models/product.dart';
 import '../providers/app_providers.dart';
 import '../widgets/demo_image.dart';
+import '../widgets/product_cards/card_style.dart';
+import '../widgets/product_cards/card_style_switcher.dart';
+import '../widgets/product_cards/product_style_cards.dart';
 import '../widgets/skeleton.dart';
 
 /// Products for a single category (opened from catalog category list).
@@ -91,6 +95,41 @@ class _CategoryProductsPageState extends ConsumerState<CategoryProductsPage> {
           Padding(
             padding: EdgeInsets.all(32),
             child: Center(child: Text('محصولی در این دسته یافت نشد')),
+          ),
+        ],
+      );
+    }
+    if (kDemoMode) {
+      // Switchable card styles need full-width rows (mixed heights).
+      final style = ref.watch(productCardStyleProvider);
+      return Column(
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(12, 12, 12, 4),
+            child: CardStyleSwitcher(),
+          ),
+          Expanded(
+            child: ListView.separated(
+              controller: _scroll,
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+              itemCount: state.items.length + (state.hasMore ? 1 : 0),
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (_, i) {
+                if (i >= state.items.length) {
+                  return const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(16),
+                      child: CircularProgressIndicator(),
+                    ),
+                  );
+                }
+                return ProductStyleCard(
+                  product: state.items[i],
+                  style: style,
+                  subtitle: widget.categoryName ?? '',
+                );
+              },
+            ),
           ),
         ],
       );

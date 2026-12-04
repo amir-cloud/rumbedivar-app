@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../config/demo_config.dart';
 import '../core/router_support.dart';
 import '../providers/app_providers.dart';
+import '../widgets/button_styles/styled_button.dart';
+import '../widgets/input_styles/input_style.dart';
+import '../widgets/input_styles/styled_field.dart';
 
 /// Passwordless SMS login: POST /otp/request then POST /otp/verify.
 /// Matches plugin Rumbedivar_OTP (E.164, dev_code in mock/log mode).
@@ -30,6 +34,10 @@ class _OtpLoginPageState extends ConsumerState<OtpLoginPage> {
     _code.dispose();
     super.dispose();
   }
+
+  /// Demo input-style override (real builds always return current).
+  InputStyle _demoStyle() =>
+      kDemoMode ? ref.watch(inputStyleProvider) : InputStyle.current;
 
   String? _phoneError(String v) {
     final t = v.trim().replaceAll(RegExp(r'[\s\-()]'), '');
@@ -170,25 +178,41 @@ class _OtpLoginPageState extends ConsumerState<OtpLoginPage> {
                     ),
                     const SizedBox(height: 14),
                   ],
-                  TextField(
-                    controller: _phone,
-                    keyboardType: TextInputType.phone,
-                    textDirection: TextDirection.ltr,
-                    style: const TextStyle(color: Colors.white),
-                    decoration:
-                        _inputDecoration('موبایل', Icons.phone_outlined),
-                    enabled: !_sent,
+                  StyledField.wrap(
+                    _demoStyle(),
+                    TextField(
+                      controller: _phone,
+                      keyboardType: TextInputType.phone,
+                      textDirection: TextDirection.ltr,
+                      style: _demoStyle() != InputStyle.current
+                          ? StyledField.textStyle(_demoStyle())
+                          : const TextStyle(color: Colors.white),
+                      cursorColor: _demoStyle() != InputStyle.current
+                          ? StyledField.cursorColor(_demoStyle())
+                          : null,
+                      decoration:
+                          _inputDecoration('موبایل', Icons.phone_outlined),
+                      enabled: !_sent,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   if (_sent) ...[
-                    TextField(
-                      controller: _code,
-                      keyboardType: TextInputType.number,
-                      textDirection: TextDirection.ltr,
-                      style: const TextStyle(color: Colors.white),
-                      decoration: _inputDecoration(
-                          'کد تأیید', Icons.sms_outlined),
-                      onSubmitted: (_) => _verify(),
+                    StyledField.wrap(
+                      _demoStyle(),
+                      TextField(
+                        controller: _code,
+                        keyboardType: TextInputType.number,
+                        textDirection: TextDirection.ltr,
+                        style: _demoStyle() != InputStyle.current
+                            ? StyledField.textStyle(_demoStyle())
+                            : const TextStyle(color: Colors.white),
+                        cursorColor: _demoStyle() != InputStyle.current
+                            ? StyledField.cursorColor(_demoStyle())
+                            : null,
+                        decoration: _inputDecoration(
+                            'کد تأیید', Icons.sms_outlined),
+                        onSubmitted: (_) => _verify(),
+                      ),
                     ),
                     if (_devCode != null)
                       Padding(
@@ -204,29 +228,12 @@ class _OtpLoginPageState extends ConsumerState<OtpLoginPage> {
                   SizedBox(
                     width: double.infinity,
                     height: 52,
-                    child: ElevatedButton(
+                    child: StyledButton(
+                      label: _sent ? 'تأیید و ورود' : 'ارسال کد',
+                      light: true,
+                      loading: _loading,
                       onPressed:
                           _loading ? null : (_sent ? _verify : _request),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: const Color(0xFFC30960),
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14)),
-                      ),
-                      child: _loading
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                  strokeWidth: 2.5),
-                            )
-                          : Text(
-                              _sent ? 'تأیید و ورود' : 'ارسال کد',
-                              style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700),
-                            ),
                     ),
                   ),
                   if (_sent && _resendIn > 0) ...[
@@ -325,6 +332,10 @@ class _OtpLoginPageState extends ConsumerState<OtpLoginPage> {
   }
 
   InputDecoration _inputDecoration(String label, IconData icon) {
+    final s = _demoStyle();
+    if (s != InputStyle.current) {
+      return StyledField.decoration(s, label: label, hint: label, icon: icon);
+    }
     return InputDecoration(
       labelText: label,
       labelStyle: TextStyle(color: Colors.white.withValues(alpha: 0.95)),

@@ -2,9 +2,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../config/demo_config.dart';
 import '../providers/app_providers.dart';
 import '../services/app_lock_service.dart';
 import '../widgets/demo_image.dart';
+import '../widgets/home_styles/home_content.dart';
+import '../widgets/home_styles/home_style.dart';
+import '../widgets/home_styles/home_style_homes.dart';
+import '../widgets/home_styles/home_style_switcher.dart';
 
 /// Home / Landing (Issue #2 Step 2).
 /// Driven by GET /landing + GET /store + GET /config - no app change needed
@@ -84,7 +89,39 @@ class _HomePageState extends ConsumerState<HomePage> {
                   ],
                 ),
               ),
-              data: (b) => _landingBody(b.landing, b.store.currencySymbol),
+              data: (b) {
+                if (kDemoMode) {
+                  final style = ref.watch(homeStyleProvider);
+                  if (style != HomeStyle.current) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const HomeStyleSwitcher(),
+                        const SizedBox(height: 8),
+                        Consumer(builder: (context, ref, _) {
+                          final d = ref.watch(discountProvider(248000));
+                          return d.maybeWhen(
+                            data: (v) => (v == null || v.label.isEmpty)
+                                ? const SizedBox.shrink()
+                                : _discountPill(v.label),
+                            orElse: () => const SizedBox.shrink(),
+                          );
+                        }),
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 260),
+                          child: HomeStyleBody(
+                            key: ValueKey(style),
+                            content:
+                                HomeContent.fromLanding(b.landing),
+                            style: style,
+                          ),
+                        ),
+                      ],
+                    );
+                  }
+                }
+                return _landingBody(b.landing, b.store.currencySymbol);
+              },
             ),
             const SizedBox(height: 20),
             SizedBox(
@@ -114,6 +151,19 @@ class _HomePageState extends ConsumerState<HomePage> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _discountPill(String label) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        color: Colors.green.withValues(alpha: 0.08),
+      ),
+      child:
+          Text(label, style: const TextStyle(color: Colors.green)),
     );
   }
 

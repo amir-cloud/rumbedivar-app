@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../core/app_error.dart';
 import '../providers/app_providers.dart';
 import '../providers/cart_provider.dart';
+import '../widgets/button_styles/styled_button.dart';
 import '../widgets/demo_image.dart';
 
 /// Product detail + reviews (Issue #2 Step 3).
@@ -149,7 +150,10 @@ class ProductDetailPage extends ConsumerWidget {
                   SizedBox(
                     height: 48,
                     width: double.infinity,
-                    child: ElevatedButton.icon(
+                    child: StyledButton(
+                      label: 'افزودن به سبد',
+                      icon: Icons.shopping_cart,
+                      fontSize: 14,
                       onPressed: p.inStock
                           ? () async {
                               await ref
@@ -164,8 +168,6 @@ class ProductDetailPage extends ConsumerWidget {
                               context.go('/cart');
                             }
                           : null,
-                      icon: const Icon(Icons.shopping_cart),
-                      label: const Text('افزودن به سبد'),
                     ),
                   ),
                   const SizedBox(height: 20),

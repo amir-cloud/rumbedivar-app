@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../models/order.dart';
+import 'button_styles/styled_button.dart';
 
 /// Shows the order-placed confirmation as an animated bottom sheet
 /// (replaces the old plain AlertDialog).
@@ -241,19 +242,11 @@ class _OrderSuccessSheetState extends State<_OrderSuccessSheet>
                         SizedBox(
                           width: double.infinity,
                           height: 52,
-                          child: ElevatedButton.icon(
+                          child: StyledButton(
+                            label: 'مشاهده سفارش‌ها',
+                            icon: Icons.receipt_long,
+                            fontSize: 16,
                             onPressed: widget.onViewOrders,
-                            icon: const Icon(Icons.receipt_long),
-                            label: const Text(
-                              'مشاهده سفارش‌ها',
-                              style: TextStyle(
-                                  fontSize: 16, fontWeight: FontWeight.w700),
-                            ),
-                            style: ElevatedButton.styleFrom(
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                            ),
                           ),
                         ),
                         const SizedBox(height: 8),

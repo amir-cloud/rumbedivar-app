@@ -7,6 +7,7 @@ import '../core/router_support.dart';
 import '../models/landing.dart';
 import '../providers/app_providers.dart';
 import '../widgets/animated_brand_background.dart';
+import '../widgets/button_styles/styled_button.dart';
 import '../widgets/demo_image.dart';
 
 const String kOnboardingSeenKey = 'onboarding_seen_v1';
@@ -116,7 +117,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                     SizedBox(
                       width: double.infinity,
                       height: 52,
-                      child: ElevatedButton(
+                      child: StyledButton(
+                        label: isLast ? 'شروع کنید' : 'بعدی',
+                        light: true,
                         onPressed: () {
                           if (isLast) {
                             _finish();
@@ -127,18 +130,6 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                             );
                           }
                         },
-                        style: ElevatedButton.styleFrom(backgroundColor: Colors.transparent, elevation: 0, shadowColor: Colors.transparent, 
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        child: Text(
-                          isLast ? 'شروع کنید' : 'بعدی',
-                          style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white),
-                        ),
                       ),
                     ),
                   ],

@@ -4,9 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../config/demo_config.dart';
 import '../models/product.dart';
+import '../widgets/input_styles/input_style.dart';
+import '../widgets/input_styles/styled_field.dart';
 import '../providers/app_providers.dart';
 import '../widgets/demo_image.dart';
+import '../widgets/product_cards/card_style.dart';
+import '../widgets/product_cards/card_style_switcher.dart';
+import '../widgets/product_cards/product_style_cards.dart';
 import '../widgets/skeleton.dart';
 
 /// Product search page (moved from catalog).
@@ -53,6 +59,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 
   @override
   Widget build(BuildContext context) {
+    final demoStyle =
+        kDemoMode ? ref.watch(inputStyleProvider) : InputStyle.current;
+    final demoStyled = demoStyle != InputStyle.current;
     final state = ref.watch(searchProductsProvider);
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -60,25 +69,49 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         children: [
           Padding(
             padding: const EdgeInsets.all(12),
-            child: TextField(
-              controller: _search,
-              decoration: InputDecoration(
-                hintText: 'جستجوی محصول...',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _search.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _search.clear();
-                          _apply();
-                          setState(() {});
-                        },
-                      )
+            child: StyledField.wrap(
+              demoStyle,
+              TextField(
+                controller: _search,
+                style: demoStyled
+                    ? StyledField.textStyle(demoStyle)
                     : null,
-                border:
-                    OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                isDense: true,
-              ),
+                cursorColor: demoStyled
+                    ? StyledField.cursorColor(demoStyle)
+                    : null,
+                decoration: demoStyled
+                    ? StyledField.decoration(
+                        demoStyle,
+                        hint: 'جستجوی محصول...',
+                        icon: Icons.search,
+                        suffix: _search.text.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.clear),
+                                onPressed: () {
+                                  _search.clear();
+                                  _apply();
+                                  setState(() {});
+                                },
+                              )
+                            : null,
+                      )
+                    : InputDecoration(
+                        hintText: 'جستجوی محصول...',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: _search.text.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.clear),
+                                onPressed: () {
+                                  _search.clear();
+                                  _apply();
+                                  setState(() {});
+                                },
+                              )
+                            : null,
+                        border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12)),
+                        isDense: true,
+                      ),
               textInputAction: TextInputAction.search,
               onChanged: (_) {
                 setState(() {});
@@ -86,6 +119,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 _debounce = Timer(const Duration(milliseconds: 500), _apply);
               },
               onSubmitted: (_) => _apply(),
+              ),
             ),
           ),
           Expanded(child: _body(state)),
@@ -119,6 +153,48 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     }
     if (state.items.isEmpty) {
       return const Center(child: Text('محصولی یافت نشد'));
+    }
+    if (kDemoMode) {
+      final style = ref.watch(productCardStyleProvider);
+      final catNames = ref.watch(categoriesProvider).maybeWhen(
+            data: (list) => {for (final c in list) c.id: c.name},
+            orElse: () => const <int, String>{},
+          );
+      return Column(
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(12, 0, 12, 4),
+            child: CardStyleSwitcher(),
+          ),
+          Expanded(
+            child: ListView.separated(
+              controller: _scroll,
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+              itemCount: state.items.length + (state.hasMore ? 1 : 0),
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (_, i) {
+                if (i >= state.items.length) {
+                  return const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(16),
+                      child: CircularProgressIndicator(),
+                    ),
+                  );
+                }
+                final p = state.items[i];
+                final sub = p.categoryIds.isNotEmpty
+                    ? (catNames[p.categoryIds.first] ?? '')
+                    : '';
+                return ProductStyleCard(
+                  product: p,
+                  style: style,
+                  subtitle: sub,
+                );
+              },
+            ),
+          ),
+        ],
+      );
     }
     return GridView.builder(
       controller: _scroll,

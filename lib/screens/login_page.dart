@@ -5,6 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../config/demo_config.dart';
 import '../core/router_support.dart';
 import '../providers/app_providers.dart';
+import '../widgets/button_styles/styled_button.dart';
+import '../widgets/demo_settings_sheet.dart';
+import '../widgets/input_styles/input_style.dart';
+import '../widgets/input_styles/styled_field.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -21,6 +25,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   bool _loading = false;
   bool _obscure = true;
   String? _error;
+
+  /// Demo input-style override (real builds always return current).
+  InputStyle _demoStyle() =>
+      kDemoMode ? ref.watch(inputStyleProvider) : InputStyle.current;
 
   @override
   void dispose() {
@@ -71,6 +79,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final demoStyle = _demoStyle();
+    final demoStyled = demoStyle != InputStyle.current;
     final boot = ref.watch(bootProvider);
     final registrationEnabled = boot.maybeWhen(
       data: (b) => b.config.enableRegistration,
@@ -151,51 +161,57 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           ),
                           const SizedBox(height: 14),
                         ],
-                        TextFormField(
-                          controller: _usernameController,
-                          textDirection: TextDirection.ltr,
-                          style: const TextStyle(color: Colors.white),
-                          decoration: _inputDecoration('نام کاربری', Icons.person_outline),
-                          validator: (v) => (v == null || v.trim().isEmpty) ? 'نام کاربری را وارد کنید' : null,
+                        StyledField.wrap(
+                          demoStyle,
+                          TextFormField(
+                            controller: _usernameController,
+                            textDirection: TextDirection.ltr,
+                            style: demoStyled
+                                ? StyledField.textStyle(demoStyle)
+                                : const TextStyle(color: Colors.white),
+                            cursorColor: demoStyled
+                                ? StyledField.cursorColor(demoStyle)
+                                : null,
+                            decoration: _inputDecoration('نام کاربری', Icons.person_outline),
+                            validator: (v) => (v == null || v.trim().isEmpty) ? 'نام کاربری را وارد کنید' : null,
+                          ),
                         ),
                         const SizedBox(height: 12),
-                        TextFormField(
-                          controller: _passwordController,
-                          obscureText: _obscure,
-                          textDirection: TextDirection.ltr,
-                          style: const TextStyle(color: Colors.white),
-                          decoration: _inputDecoration('رمز عبور', Icons.lock_outline).copyWith(
-                            suffixIcon: IconButton(
-                              tooltip: 'نمایش رمز',
-                              icon: Icon(
-                                _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                                color: Colors.white,
+                        StyledField.wrap(
+                          demoStyle,
+                          TextFormField(
+                            controller: _passwordController,
+                            obscureText: _obscure,
+                            textDirection: TextDirection.ltr,
+                            style: demoStyled
+                                ? StyledField.textStyle(demoStyle)
+                                : const TextStyle(color: Colors.white),
+                            cursorColor: demoStyled
+                                ? StyledField.cursorColor(demoStyle)
+                                : null,
+                            decoration: _inputDecoration('رمز عبور', Icons.lock_outline).copyWith(
+                              suffixIcon: IconButton(
+                                tooltip: 'نمایش رمز',
+                                icon: Icon(
+                                  _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                                  color: demoStyled ? null : Colors.white,
+                                ),
+                                onPressed: () => setState(() => _obscure = !_obscure),
                               ),
-                              onPressed: () => setState(() => _obscure = !_obscure),
                             ),
+                            validator: (v) => (v == null || v.isEmpty) ? 'رمز عبور را وارد کنید' : null,
+                            onFieldSubmitted: (_) => _submit(),
                           ),
-                          validator: (v) => (v == null || v.isEmpty) ? 'رمز عبور را وارد کنید' : null,
-                          onFieldSubmitted: (_) => _submit(),
                         ),
                         const SizedBox(height: 20),
                         SizedBox(
                           width: double.infinity,
                           height: 52,
-                          child: ElevatedButton(
+                          child: StyledButton(
+                            label: 'ورود',
+                            light: true,
+                            loading: _loading,
                             onPressed: _loading ? null : _submit,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              foregroundColor: const Color(0xFFC30960),
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                            ),
-                            child: _loading
-                                ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(strokeWidth: 2.5),
-                                  )
-                                : const Text('ورود', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -247,6 +263,36 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             textAlign: TextAlign.center,
                           ),
                         ],
+                        if (kDemoMode) ...[
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 52,
+                            child: OutlinedButton.icon(
+                              onPressed: () =>
+                                  showDemoSettingsSheet(context),
+                              icon: const Icon(Icons.tune),
+                              label: const Text(
+                                'تنظیمات نمایشی',
+                                style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                side: BorderSide(
+                                    color: Colors.white
+                                        .withValues(alpha: 0.7),
+                                    width: 1.4),
+                                backgroundColor: Colors.white
+                                    .withValues(alpha: 0.06),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius:
+                                        BorderRadius.circular(14)),
+                              ),
+                            ),
+                          ),
+                        ],
                         if (registrationEnabled) ...[
                           Row(
                             children: [
@@ -291,6 +337,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   InputDecoration _inputDecoration(String label, IconData icon) {
+    final s = _demoStyle();
+    if (s != InputStyle.current) {
+      return StyledField.decoration(s, label: label, hint: label, icon: icon);
+    }
     return InputDecoration(
       labelText: label,
       labelStyle: TextStyle(color: Colors.white.withValues(alpha: 0.95)),
