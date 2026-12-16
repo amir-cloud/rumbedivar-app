@@ -93,6 +93,13 @@ final List<Product> demoProducts = [
     description: 'کرم مرطوب‌کننده سبک با عصاره آلوئه‌ورا، مناسب استفاده روزانه. (داده نمایشی)',
     shortDescription: 'مرطوب‌کننده روزانه — نسخه نمایشی',
     categoryIds: [1], relatedIds: [102, 103],
+    sku: 'ALOE-101', brand: 'آلوئه‌لند', subtitle: 'مناسب پوست خشک و حساس',
+    vendorName: 'فروشگاه نمونه', vendorUrl: '#', salesCount: 132,
+    shippingTime: '۳ روز کاری', clubPoints: 15,
+    categoryNames: ['مراقبت شخصی'],
+    ribbons: [
+      {'title': 'فروش ویژه', 'color': '#E11D48', 'icon': ''},
+    ],
   ),
   const Product(
     id: 102, name: 'شامپو بدن لاکچری', slug: 'luxury-bodywash',
@@ -115,6 +122,13 @@ final List<Product> demoProducts = [
     description: 'رژ لب مات با پوشش مخملی و ماندگاری بالا. (داده نمایشی)',
     shortDescription: 'رژ لب مات — نسخه نمایشی',
     categoryIds: [2], relatedIds: [101, 105],
+    sku: 'LIP-103', brand: 'مخملی', subtitle: 'ماندگاری ۱۲ ساعته',
+    vendorName: 'فروشگاه آرایشی', vendorUrl: '#', salesCount: 210,
+    shippingTime: '۲ روز کاری', clubPoints: 25,
+    categoryNames: ['آرایشی'],
+    ribbons: [
+      {'title': 'پرفروش', 'color': '#C30960', 'icon': ''},
+    ],
   ),
   const Product(
     id: 104, name: 'ادکلن شب ماندگار', slug: 'night-perfume',
@@ -159,6 +173,13 @@ final List<Product> demoProducts = [
     description: 'ماسک پاکسازی عمیق پوست (ناموجود — برای نمایش حالت اتمام موجودی).',
     shortDescription: 'ماسک خاک رس — ناموجود',
     categoryIds: [1], relatedIds: [101, 105],
+    sku: 'CLAY-107', brand: 'پاک‌کن', subtitle: 'پاکسازی عمیق منافذ',
+    vendorName: 'فروشگاه نمونه', salesCount: 41,
+    shippingTime: '۵ روز کاری', clubPoints: 5,
+    categoryNames: ['مراقبت شخصی'],
+    ribbons: [
+      {'title': 'ناموجود', 'color': '#999', 'icon': 'fi fi-sr-x'},
+    ],
   ),
   const Product(
     id: 108, name: 'لوسیون بدن وانیلی', slug: 'vanilla-lotion',

@@ -24,6 +24,20 @@ class Product {
   final Map<String, dynamic> attributes;
   final List<Map<String, dynamic>> variations;
   final List<int> relatedIds;
+  // Negarshop single-product extras (all optional, server may omit them).
+  // Mirrors single-product/custom-*.php: sku, brand/subtitle, vendor (Dokan),
+  // sales count, shipping time, club points, ribbons, video.
+  final String sku;
+  final String brand;
+  final String subtitle;
+  final String vendorName;
+  final String vendorUrl;
+  final int salesCount;
+  final String shippingTime;
+  final int clubPoints;
+  final String videoUrl;
+  final List<String> categoryNames;
+  final List<Map<String, dynamic>> ribbons;
 
   const Product({
     required this.id,
@@ -49,6 +63,17 @@ class Product {
     this.attributes = const {},
     this.variations = const [],
     this.relatedIds = const [],
+    this.sku = '',
+    this.brand = '',
+    this.subtitle = '',
+    this.vendorName = '',
+    this.vendorUrl = '',
+    this.salesCount = 0,
+    this.shippingTime = '',
+    this.clubPoints = 0,
+    this.videoUrl = '',
+    this.categoryNames = const [],
+    this.ribbons = const [],
   });
 
   static List<String> _images(dynamic v) {
@@ -93,6 +118,25 @@ class Product {
 
     final status = (json['stock_status'] ?? '').toString();
     final inStock = json['in_stock'] ?? json['inStock'] ?? json['is_in_stock'];
+    List<String> strList(dynamic v) {
+      if (v is List) {
+        return v.map((e) => '$e').where((s) => s.isNotEmpty).toList();
+      }
+      return const [];
+    }
+
+    List<Map<String, dynamic>> ribbonList(dynamic v) {
+      if (v is List) {
+        return v
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+      }
+      return const [];
+    }
+
+    final vendor = json['vendor'] ?? json['store'] ?? json['seller'];
+    final vendorMap = vendor is Map ? vendor : null;
     return Product(
       id: ((json['id']) as num?)?.toInt() ?? 0,
       name: (json['name'] ?? '').toString(),
@@ -134,6 +178,60 @@ class Product {
           json['related'] ??
           json['upsell_ids'] ??
           json['cross_sell_ids']),
+      sku: (json['sku'] ?? '').toString(),
+      brand: (json['brand'] ??
+              json['brand_name'] ??
+              (json['brands'] is List && (json['brands'] as List).isNotEmpty
+                  ? (json['brands'] as List).first
+                  : ''))
+          .toString(),
+      subtitle: (json['subtitle'] ??
+              json['product_subtitle'] ??
+              json['subtitle_text'] ??
+              '')
+          .toString(),
+      vendorName: (vendorMap?['name'] ??
+              vendorMap?['store_name'] ??
+              json['vendor_name'] ??
+              json['store_name'] ??
+              json['seller_name'] ??
+              '')
+          .toString(),
+      vendorUrl: (vendorMap?['url'] ??
+              vendorMap?['shop_url'] ??
+              json['vendor_url'] ??
+              '')
+          .toString(),
+      salesCount: ((json['sales_count'] ??
+                  json['total_sales'] ??
+                  json['salesCount'] ??
+                  0) as num?)
+              ?.toInt() ??
+          0,
+      shippingTime: (json['shipping_time'] ??
+              json['shippingTime'] ??
+              json['shipping_time_text'] ??
+              '')
+          .toString(),
+      clubPoints: ((json['club_points'] ??
+                  json['clubPoints'] ??
+                  json['club_point'] ??
+                  0) as num?)
+              ?.toInt() ??
+          0,
+      videoUrl: (json['video_url'] ?? json['videoUrl'] ?? json['product_video'] ?? '')
+          .toString(),
+      categoryNames: json['category_names'] is List
+          ? strList(json['category_names'])
+          : (json['categories'] is List
+              ? (json['categories'] as List)
+                  .map((e) => e is Map
+                      ? (e['name'] ?? '').toString()
+                      : '$e')
+                  .where((s) => s.isNotEmpty)
+                  .toList()
+              : const []),
+      ribbons: ribbonList(json['ribbons'] ?? json['badges']),
     );
   }
 }

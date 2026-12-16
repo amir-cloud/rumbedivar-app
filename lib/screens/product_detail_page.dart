@@ -3,12 +3,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/app_error.dart';
+import '../models/product.dart';
 import '../providers/app_providers.dart';
 import '../providers/cart_provider.dart';
+import '../theme/negarshop_theme.dart';
 import '../widgets/button_styles/styled_button.dart';
 import '../widgets/demo_image.dart';
 
-/// Product detail + reviews (Issue #2 Step 3).
+/// Negarshop single-product theme port (Flutter).
+///
+/// Mirrors `woocommerce/content-single-product.php` structure:
+///  product-header = actions | gallery (sticky, sale-timer) | details
+///    details = title-box + [content | cart-box sticky] + footer-features
+///  related + short-description
+///  tabs (description / attributes / reviews / Q&A) + sidebar cart-box
+///
+/// Mobile-first, RTL. Desktop (>=900px) shows gallery + info side-by-side,
+/// like the web two-column `.product-header`.
 class ProductDetailPage extends ConsumerWidget {
   const ProductDetailPage({super.key, required this.id});
   final int id;
@@ -18,6 +29,7 @@ class ProductDetailPage extends ConsumerWidget {
     final detail = ref.watch(productDetailProvider(id));
     final reviews = ref.watch(productReviewsProvider(id));
     return Scaffold(
+      backgroundColor: NegarColors.pageBg,
       appBar: AppBar(
         title: const Text('جزئیات محصول'),
         leading: IconButton(
@@ -30,6 +42,20 @@ class ProductDetailPage extends ConsumerWidget {
             }
           },
         ),
+        actions: [
+          IconButton(
+            tooltip: 'اشتراک‌گذاری',
+            icon: const Icon(Icons.share_outlined),
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('پیوند محصول کپی شد',
+                      textDirection: TextDirection.rtl),
+                ),
+              );
+            },
+          ),
+        ],
       ),
       body: Directionality(
         textDirection: TextDirection.rtl,
@@ -70,144 +96,1242 @@ class ProductDetailPage extends ConsumerWidget {
                   ],
                 );
               }
-              final gallery =
-                  p.gallery.isNotEmpty ? p.gallery : [p.image];
-              return ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  if (gallery.first.isNotEmpty)
-                    SizedBox(
-                      height: 240,
-                      child: PageView.builder(
-                        itemCount: gallery.length,
-                        itemBuilder: (_, i) => DemoImage(
-                          url: gallery[i],
-                          borderRadius: 12,
-                        ),
-                      ),
-                    ),
-                  const SizedBox(height: 12),
-                  Text(p.name,
-                      style: const TextStyle(
-                          fontSize: 20, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Text(
-                        p.price.isNotEmpty ? p.price : '-',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: p.onSale ? Colors.red : null,
-                        ),
-                      ),
-                      if (p.onSale && p.regularPrice.isNotEmpty) ...[
-                        const SizedBox(width: 8),
-                        Text(
-                          p.regularPrice,
-                          style: const TextStyle(
-                            decoration: TextDecoration.lineThrough,
-                            color: Colors.grey,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  if (p.ratingCount > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text('★ ${p.rating} (${p.ratingCount} نظر)',
-                          style: const TextStyle(color: Colors.grey)),
-                    ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      p.inStock ? 'موجود' : 'ناموجود',
-                      style: TextStyle(
-                          color: p.inStock ? Colors.green : Colors.red),
-                    ),
-                  ),
-                  if (p.shortDescription.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Text(p.shortDescription),
-                  ],
-                  if (p.description.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Text(p.description),
-                  ],
-                  if (p.attributes.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                        'ویژگی‌ها: ${p.attributes.keys.join('، ')}',
-                        style: const TextStyle(color: Colors.grey)),
-                  ],
-                  if (p.variations.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text('${p.variations.length} تنوع موجود — در تسویه انتخاب می‌شود',
-                        style: const TextStyle(color: Colors.grey)),
-                  ],
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    height: 48,
-                    width: double.infinity,
-                    child: StyledButton(
-                      label: 'افزودن به سبد',
-                      icon: Icons.shopping_cart,
-                      fontSize: 14,
-                      onPressed: p.inStock
-                          ? () async {
-                              await ref
-                                  .read(cartProvider.notifier)
-                                  .add(p);
-                              if (!context.mounted) return;
-                              ScaffoldMessenger.of(context)
-                                  .showSnackBar(const SnackBar(
-                                      content: Text('به سبد اضافه شد',
-                                          textDirection:
-                                              TextDirection.rtl)));
-                              context.go('/cart');
-                            }
-                          : null,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  const Text('نظرات',
-                      style: TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 8),
-                  _ReviewForm(productId: id),
-                  const SizedBox(height: 8),
-                  reviews.when(
-                    loading: () => const Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Center(
-                          child: CircularProgressIndicator()),
-                    ),
-                    error: (_, __) => const Text(
-                        'خطا در بارگذاری نظرات',
-                        style: TextStyle(color: Colors.grey)),
-                    data: (list) => list.isEmpty
-                        ? const Text('هنوز نظری ثبت نشده',
-                            style: TextStyle(color: Colors.grey))
-                        : Column(
-                            children: list
-                                .map((r) => Card(
-                                      child: ListTile(
-                                        title: Text(r.reviewer.isNotEmpty
-                                            ? r.reviewer
-                                            : 'کاربر'),
-                                        subtitle: Text(r.review),
-                                        trailing: Text('★ ${r.rating}'),
-                                      ),
-                                    ))
-                                .toList(),
-                          ),
-                  ),
-                ],
-              );
+              return _NegarBody(product: p, reviewsAsync: reviews);
             },
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _NegarBody extends ConsumerStatefulWidget {
+  const _NegarBody({required this.product, required this.reviewsAsync});
+  final Product product;
+  final AsyncValue<List<ProductReview>> reviewsAsync;
+
+  @override
+  ConsumerState<_NegarBody> createState() => _NegarBodyState();
+}
+
+class _NegarBodyState extends ConsumerState<_NegarBody> {
+  int _galleryIndex = 0;
+  bool _liked = false;
+  bool _shortExpanded = false;
+  final _pageCtrl = PageController();
+
+  @override
+  void dispose() {
+    _pageCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _addToCart(Product p) async {
+    await ref.read(cartProvider.notifier).add(p);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('به سبد اضافه شد', textDirection: TextDirection.rtl)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.product;
+    final gallery = p.gallery.isNotEmpty ? p.gallery : [p.image];
+    final hasGallery = gallery.any((e) => e.isNotEmpty);
+    final discount = negarDiscountPercent(
+      p.regularPrice.isNotEmpty ? p.regularPrice : p.price,
+      p.salePrice.isNotEmpty ? p.salePrice : p.price,
+    );
+    final width = MediaQuery.sizeOf(context).width;
+    final isWide = width >= 900;
+
+    return Stack(
+      children: [
+        ListView(
+          padding: EdgeInsets.fromLTRB(12, 12, 12, p.inStock ? 96 : 24),
+          children: [
+            if (isWide)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 11,
+                    child: _GalleryCard(
+                      gallery: gallery,
+                      hasGallery: hasGallery,
+                      index: _galleryIndex,
+                      onChanged: (i) => setState(() => _galleryIndex = i),
+                      controller: _pageCtrl,
+                      onSale: p.onSale,
+                      discount: discount,
+                      liked: _liked,
+                      onLike: () => setState(() => _liked = !_liked),
+                      hasVideo: p.videoUrl.isNotEmpty,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 13,
+                    child: Column(
+                      children: [
+                        _TitleBox(product: p),
+                        const SizedBox(height: 12),
+                        _CommentsMeta(product: p),
+                        const SizedBox(height: 12),
+                        _CartBox(
+                            product: p,
+                            onAdd: () => _addToCart(p),
+                            compact: false),
+                      ],
+                    ),
+                  ),
+                ],
+              )
+            else ...[
+              _GalleryCard(
+                gallery: gallery,
+                hasGallery: hasGallery,
+                index: _galleryIndex,
+                onChanged: (i) => setState(() => _galleryIndex = i),
+                controller: _pageCtrl,
+                onSale: p.onSale,
+                discount: discount,
+                liked: _liked,
+                onLike: () => setState(() => _liked = !_liked),
+                hasVideo: p.videoUrl.isNotEmpty,
+              ),
+              const SizedBox(height: 12),
+              _TitleBox(product: p),
+              const SizedBox(height: 12),
+              _CommentsMeta(product: p),
+              const SizedBox(height: 12),
+              _CartBox(product: p, onAdd: () => _addToCart(p), compact: false),
+            ],
+            const SizedBox(height: 12),
+            const _FeaturesStrip(),
+            if (p.shortDescription.trim().isNotEmpty) ...[
+              const SizedBox(height: 12),
+              _ShortDescription(
+                html: p.shortDescription,
+                expanded: _shortExpanded,
+                onToggle: () =>
+                    setState(() => _shortExpanded = !_shortExpanded),
+              ),
+            ],
+            const SizedBox(height: 12),
+            _TabsSection(
+              product: p,
+              reviewsAsync: widget.reviewsAsync,
+              productId: p.id,
+            ),
+            if (p.relatedIds.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              _RelatedSection(ids: p.relatedIds),
+            ],
+          ],
+        ),
+        if (p.inStock)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: _StickyBuyBar(product: p, onAdd: () => _addToCart(p)),
+          ),
+      ],
+    );
+  }
+}
+
+// ─── Gallery column (.product-single-gallery-column) ─────────────────────────
+
+class _GalleryCard extends StatelessWidget {
+  const _GalleryCard({
+    required this.gallery,
+    required this.hasGallery,
+    required this.index,
+    required this.onChanged,
+    required this.controller,
+    required this.onSale,
+    required this.discount,
+    required this.liked,
+    required this.onLike,
+    required this.hasVideo,
+  });
+  final List<String> gallery;
+  final bool hasGallery;
+  final int index;
+  final ValueChanged<int> onChanged;
+  final PageController controller;
+  final bool onSale;
+  final int? discount;
+  final bool liked;
+  final VoidCallback onLike;
+  final bool hasVideo;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: negarCardDecoration(),
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        children: [
+          // .product-sale-timer — پیشنهاد شگفت‌انگیز
+          if (onSale)
+            Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: NegarColors.sale.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                    color: NegarColors.sale.withValues(alpha: 0.25)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.bolt,
+                      size: 18, color: NegarColors.sale),
+                  const SizedBox(width: 6),
+                  const Text('پیشنهاد شگفت‌انگیز',
+                      style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: NegarColors.sale)),
+                  const Spacer(),
+                  if (discount != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 2),
+                      decoration: const BoxDecoration(
+                        color: NegarColors.sale,
+                        borderRadius:
+                            BorderRadius.all(Radius.circular(999)),
+                      ),
+                      child: Text('٪$discount تخفیف',
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700)),
+                    ),
+                  const SizedBox(width: 6),
+                  const Icon(Icons.schedule,
+                      size: 18, color: NegarColors.sale),
+                ],
+              ),
+            ),
+          Stack(
+            children: [
+              Container(
+                height: 300,
+                decoration: BoxDecoration(
+                  color: NegarColors.galleryBg,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: !hasGallery
+                    ? const Center(
+                        child: Icon(Icons.image_outlined,
+                            size: 64, color: NegarColors.brand))
+                    : PageView.builder(
+                        controller: controller,
+                        itemCount: gallery.length,
+                        onPageChanged: onChanged,
+                        itemBuilder: (_, i) => Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: DemoImage(
+                              url: gallery[i], borderRadius: 12),
+                        ),
+                      ),
+              ),
+              // .product-single-actions-column — vertical tools
+              Positioned(
+                top: 8,
+                left: 8,
+                child: Column(
+                  children: [
+                    _ToolBtn(
+                      icon: liked
+                          ? Icons.favorite
+                          : Icons.favorite_border,
+                      color: liked ? NegarColors.sale : null,
+                      tooltip: 'علاقه‌مندی',
+                      onTap: onLike,
+                    ),
+                    _ToolBtn(
+                        icon: Icons.share_outlined, tooltip: 'اشتراک'),
+                    _ToolBtn(
+                        icon: Icons.compare_arrows_outlined,
+                        tooltip: 'مقایسه'),
+                    _ToolBtn(
+                        icon: Icons.notifications_outlined,
+                        tooltip: 'خبرم کن'),
+                  ],
+                ),
+              ),
+              if (discount != null)
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 4),
+                    decoration: const BoxDecoration(
+                      color: NegarColors.sale,
+                      borderRadius:
+                          BorderRadius.all(Radius.circular(999)),
+                    ),
+                    child: Text('٪$discount',
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800)),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          // .woocommerce-product-gallery__navigation — thumbnails
+          if (gallery.length > 1)
+            SizedBox(
+              height: 64,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                reverse: true,
+                itemCount: gallery.length,
+                separatorBuilder: (_, __) =>
+                    const SizedBox(width: 8),
+                itemBuilder: (_, i) {
+                  final selected = i == (index % gallery.length);
+                  return GestureDetector(
+                    onTap: () {
+                      controller.animateToPage(i,
+                          duration:
+                              const Duration(milliseconds: 250),
+                          curve: Curves.easeOut);
+                      onChanged(i);
+                    },
+                    child: Container(
+                      width: 64,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: selected
+                              ? NegarColors.brand
+                              : NegarColors.cardBorder,
+                          width: selected ? 2 : 1,
+                        ),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(9),
+                        child: DemoImage(
+                            url: gallery[i], borderRadius: 0),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          if (hasVideo || gallery.length > 1)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(
+                children: [
+                  if (hasVideo)
+                    const Chip(
+                      avatar: Icon(Icons.play_circle_outline,
+                          size: 16),
+                      label: Text('ویدیو',
+                          style: TextStyle(fontSize: 12)),
+                    ),
+                  if (hasVideo && gallery.length > 1)
+                    const SizedBox(width: 8),
+                  if (gallery.length > 1)
+                    Text(
+                        '${gallery.length} تصویر — برای مشاهده همه بکشید',
+                        style: const TextStyle(
+                            fontSize: 11,
+                            color: NegarColors.muted)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ToolBtn extends StatelessWidget {
+  const _ToolBtn({required this.icon, this.tooltip, this.onTap, this.color});
+  final IconData icon;
+  final String? tooltip;
+  final VoidCallback? onTap;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Material(
+        color: Colors.white,
+        shape: const CircleBorder(),
+        elevation: 2,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap ??
+              () => ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(tooltip ?? 'به‌زودی'))),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Icon(icon,
+                size: 18, color: color ?? NegarColors.dark),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Title box (.product-title-wrapper) ──────────────────────────────────────
+
+class _TitleBox extends StatelessWidget {
+  const _TitleBox({required this.product});
+  final Product product;
+
+  @override
+  Widget build(BuildContext context) {
+    final cats = product.categoryNames;
+    return Container(
+      decoration: negarCardDecoration(),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // .product-single-taxonomies — brand + categories
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              if (product.brand.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: NegarColors.brandSoft,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(product.brand,
+                      style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: NegarColors.brandDark)),
+                ),
+              for (final c in cats.take(3))
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: NegarColors.chipBg,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(c,
+                      style: const TextStyle(
+                          fontSize: 12, color: NegarColors.dark)),
+                ),
+              if (cats.isEmpty && product.brand.isEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: NegarColors.chipBg,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: const Text('دسته‌بندی نشده',
+                      style:
+                          TextStyle(fontSize: 12, color: NegarColors.muted)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(product.name,
+              style: const TextStyle(
+                  fontSize: 19, fontWeight: FontWeight.w800, height: 1.6)),
+          if (product.subtitle.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(product.subtitle,
+                style: const TextStyle(
+                    fontSize: 13, color: NegarColors.muted, height: 1.7)),
+          ],
+          // .product-ribbons
+          if (product.ribbons.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: product.ribbons
+                  .map((r) => Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: NegarColors.dark,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text('${r['title'] ?? 'ویژه'}',
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700)),
+                      ))
+                  .toList(),
+            ),
+          ] else if (product.onSale) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: NegarColors.sale.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                        color: NegarColors.sale.withValues(alpha: 0.3)),
+                  ),
+                  child: const Text('فروش ویژه',
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: NegarColors.sale)),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: NegarColors.success.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: const Text('گارانتی اصالت',
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF047857))),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Comments meta (.product-comments-meta) ──────────────────────────────────
+
+class _CommentsMeta extends StatelessWidget {
+  const _CommentsMeta({required this.product});
+  final Product product;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: negarCardDecoration(),
+      padding:
+          const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: Row(
+        children: [
+          const Icon(Icons.star, size: 18, color: NegarColors.star),
+          const SizedBox(width: 4),
+          Text(
+            product.rating > 0
+                ? '${product.rating} (امتیاز ${product.ratingCount} کاربر)'
+                : 'بدون امتیاز',
+            style: const TextStyle(
+                fontSize: 12.5, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(width: 12),
+          const Icon(Icons.chat_bubble_outline,
+              size: 16, color: NegarColors.muted),
+          const SizedBox(width: 4),
+          Text(
+            product.ratingCount > 0
+                ? '${product.ratingCount} دیدگاه'
+                : 'دیدگاه‌ها',
+            style: const TextStyle(
+                fontSize: 12.5, color: NegarColors.muted),
+          ),
+          const Spacer(),
+          const Icon(Icons.help_outline,
+              size: 16, color: NegarColors.muted),
+          const SizedBox(width: 4),
+          const Text('پرسش و پاسخ',
+              style:
+                  TextStyle(fontSize: 12.5, color: NegarColors.muted)),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Cart box (.product-cart-box) ────────────────────────────────────────────
+
+class _CartBox extends StatelessWidget {
+  const _CartBox(
+      {required this.product, required this.onAdd, this.compact = false});
+  final Product product;
+  final VoidCallback onAdd;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = product;
+    final salePrice = p.salePrice.isNotEmpty ? p.salePrice : p.price;
+    final regPrice = p.regularPrice.isNotEmpty ? p.regularPrice : '';
+    return Container(
+      decoration: negarCardDecoration(),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (p.vendorName.isNotEmpty)
+            _MetaRow(
+                icon: Icons.store_outlined,
+                title: 'فروشنده:',
+                value: p.vendorName),
+          if (p.sku.isNotEmpty)
+            _MetaRow(icon: Icons.tag_outlined, title: 'کد کالا:', value: p.sku),
+          if (p.salesCount > 0)
+            _MetaRow(
+              icon: Icons.trending_up_outlined,
+              title: '',
+              value:
+                  '${p.salesCount > 50 ? '+50' : p.salesCount} فروش موفق',
+              valueColor: NegarColors.muted,
+            ),
+          if (p.vendorName.isNotEmpty ||
+              p.sku.isNotEmpty ||
+              p.salesCount > 0)
+            const Divider(height: 20),
+          // .product-single-addtocart-placeholder — price block
+          const Text('قیمت:',
+              style:
+                  TextStyle(fontSize: 12, color: NegarColors.muted)),
+          const SizedBox(height: 4),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                salePrice.isNotEmpty ? salePrice : '-',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: p.onSale ? NegarColors.sale : NegarColors.dark,
+                ),
+              ),
+              if (p.onSale && regPrice.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 3),
+                  child: Text(
+                    regPrice,
+                    style: const TextStyle(
+                      decoration: TextDecoration.lineThrough,
+                      color: Colors.grey,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: (p.inStock
+                          ? NegarColors.inStock
+                          : NegarColors.outStock)
+                      .withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                        p.inStock
+                            ? Icons.check_circle
+                            : Icons.cancel_outlined,
+                        size: 14,
+                        color: p.inStock
+                            ? NegarColors.inStock
+                            : NegarColors.outStock),
+                    const SizedBox(width: 4),
+                    Text(p.inStock ? 'موجود' : 'ناموجود',
+                        style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: p.inStock
+                                ? NegarColors.inStock
+                                : NegarColors.outStock)),
+                  ],
+                ),
+              ),
+              if (p.stockQuantity > 0) ...[
+                const SizedBox(width: 8),
+                Text('فقط ${p.stockQuantity} عدد مانده',
+                    style: const TextStyle(
+                        fontSize: 11.5, color: NegarColors.sale)),
+              ],
+            ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 48,
+            width: double.infinity,
+            child: StyledButton(
+              label: p.inStock ? 'افزودن به سبد خرید' : 'ناموجود',
+              icon: Icons.shopping_cart_outlined,
+              fontSize: 14,
+              onPressed: p.inStock ? onAdd : null,
+            ),
+          ),
+          if (p.clubPoints > 0) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                const Icon(Icons.monetization_on_outlined,
+                    size: 16, color: NegarColors.warning),
+                const SizedBox(width: 6),
+                Text('${p.clubPoints} امتیاز کلاب',
+                    style: const TextStyle(fontSize: 12.5)),
+              ],
+            ),
+          ],
+          if (p.shippingTime.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: NegarColors.light,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.local_shipping_outlined,
+                      size: 20, color: NegarColors.brand),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment:
+                          CrossAxisAlignment.start,
+                      children: [
+                        Text(p.shippingTime,
+                            style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700)),
+                        const Text('زمان آماده‌سازی و ارسال محصول',
+                            style: TextStyle(
+                                fontSize: 11,
+                                color: NegarColors.muted)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ] else ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: NegarColors.light,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.local_shipping_outlined,
+                      size: 20, color: NegarColors.brand),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment:
+                          CrossAxisAlignment.start,
+                      children: [
+                        Text('آماده ارسال',
+                            style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700)),
+                        Text('زمان آماده‌سازی و ارسال محصول',
+                            style: TextStyle(
+                                fontSize: 11,
+                                color: NegarColors.muted)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (!p.inStock)
+            Container(
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: NegarColors.danger.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                    color:
+                        NegarColors.danger.withValues(alpha: 0.25)),
+              ),
+              child: const Text(
+                'این کالا فعلاً ناموجود است. با فعال‌سازی «خبرم کن» از شارژ مجدد مطلع شوید.',
+                style:
+                    TextStyle(fontSize: 12, color: NegarColors.danger),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MetaRow extends StatelessWidget {
+  const _MetaRow(
+      {required this.icon,
+      required this.title,
+      required this.value,
+      this.valueColor});
+  final IconData icon;
+  final String title;
+  final String value;
+  final Color? valueColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: NegarColors.muted),
+          const SizedBox(width: 6),
+          if (title.isNotEmpty)
+            Text(title,
+                style: const TextStyle(
+                    fontSize: 12.5, color: NegarColors.muted)),
+          if (title.isNotEmpty) const SizedBox(width: 4),
+          Expanded(
+            child: Text(value,
+                style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: valueColor ?? NegarColors.dark)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Footer features (.product-footer-features-column) ───────────────────────
+
+class _FeaturesStrip extends StatelessWidget {
+  const _FeaturesStrip();
+
+  @override
+  Widget build(BuildContext context) {
+    const items = [
+      (Icons.local_shipping_outlined, 'ارسال سریع'),
+      (Icons.headset_mic_outlined, 'پشتیبانی ۷ روز هفته'),
+      (Icons.verified_user_outlined, 'پرداخت امن'),
+      (Icons.assignment_return_outlined, 'تضمین بازگشت وجه'),
+      (Icons.workspace_premium_outlined, 'گارانتی اصالت'),
+    ];
+    return Container(
+      decoration: negarCardDecoration(),
+      padding:
+          const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+      child: Row(
+        children: items
+            .map((e) => Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(e.$1,
+                          size: 22, color: NegarColors.brand),
+                      const SizedBox(height: 4),
+                      Text(e.$2,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              height: 1.5)),
+                    ],
+                  ),
+                ))
+            .toList(),
+      ),
+    );
+  }
+}
+
+// ─── Short description (.product-short-description) ──────────────────────────
+
+class _ShortDescription extends StatelessWidget {
+  const _ShortDescription(
+      {required this.html,
+      required this.expanded,
+      required this.onToggle});
+  final String html;
+  final bool expanded;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = negarStripHtml(html);
+    return Container(
+      decoration: negarCardDecoration(),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('معرفی کوتاه',
+              style:
+                  TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          Text(
+            text,
+            maxLines: expanded ? null : 3,
+            overflow: expanded ? null : TextOverflow.ellipsis,
+            style:
+                const TextStyle(fontSize: 13.5, height: 1.9),
+          ),
+          TextButton.icon(
+            onPressed: onToggle,
+            icon: Icon(expanded
+                ? Icons.keyboard_arrow_up
+                : Icons.keyboard_arrow_down),
+            label: Text(expanded ? 'بستن' : 'مشاهده بیشتر'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Tabs (.negarshop-product-tabs accordion) ────────────────────────────────
+
+class _TabsSection extends StatelessWidget {
+  const _TabsSection(
+      {required this.product,
+      required this.reviewsAsync,
+      required this.productId});
+  final Product product;
+  final AsyncValue<List<ProductReview>> reviewsAsync;
+  final int productId;
+
+  @override
+  Widget build(BuildContext context) {
+    final desc = negarStripHtml(product.description);
+    return Container(
+      decoration: negarCardDecoration(),
+      child: Column(
+        children: [
+          _AccTile(
+            title: 'توضیحات محصول',
+            icon: Icons.description_outlined,
+            initiallyOpen: true,
+            child: desc.isEmpty
+                ? const Text('توضیحی ثبت نشده است.',
+                    style: TextStyle(
+                        fontSize: 13, color: NegarColors.muted))
+                : Text(desc,
+                    style: const TextStyle(
+                        fontSize: 13.5, height: 1.9)),
+          ),
+          const Divider(height: 1),
+          _AccTile(
+            title: 'مشخصات فنی',
+            icon: Icons.list_alt_outlined,
+            child: product.attributes.isEmpty
+                ? const Text('مشخصاتی ثبت نشده است.',
+                    style: TextStyle(
+                        fontSize: 13, color: NegarColors.muted))
+                : Column(
+                    children: product.attributes.entries
+                        .map((e) => Padding(
+                              padding:
+                                  const EdgeInsets.only(bottom: 8),
+                              child: Row(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                children: [
+                                  SizedBox(
+                                    width: 110,
+                                    child: Text('${e.key}',
+                                        style: const TextStyle(
+                                            fontSize: 12.5,
+                                            color: NegarColors.muted)),
+                                  ),
+                                  Expanded(
+                                    child: Text('${e.value}',
+                                        style: const TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight:
+                                                FontWeight.w600)),
+                                  ),
+                                ],
+                              ),
+                            ))
+                        .toList(),
+                  ),
+          ),
+          const Divider(height: 1),
+          _AccTile(
+            title: 'نظرات کاربران',
+            icon: Icons.rate_review_outlined,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _ReviewForm(productId: productId),
+                const SizedBox(height: 8),
+                reviewsAsync.when(
+                  loading: () => const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Center(
+                        child: CircularProgressIndicator()),
+                  ),
+                  error: (_, __) => const Text(
+                      'خطا در بارگذاری نظرات',
+                      style: TextStyle(color: Colors.grey)),
+                  data: (list) => list.isEmpty
+                      ? const Text('هنوز نظری ثبت نشده',
+                          style: TextStyle(color: Colors.grey))
+                      : Column(
+                          children: list
+                              .map((r) => Card(
+                                    margin:
+                                        const EdgeInsets.only(bottom: 8),
+                                    child: ListTile(
+                                      title: Text(
+                                          r.reviewer.isNotEmpty
+                                              ? r.reviewer
+                                              : 'کاربر'),
+                                      subtitle:
+                                          Text(r.review),
+                                      trailing:
+                                          Text('★ ${r.rating}'),
+                                    ),
+                                  ))
+                              .toList(),
+                        ),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          const _AccTile(
+            title: 'پرسش و پاسخ',
+            icon: Icons.help_outline,
+            child: Text(
+              'پرسش خود را درباره این کالا ثبت کنید تا فروشنده پاسخ دهد.',
+              style:
+                  TextStyle(fontSize: 13, color: NegarColors.muted),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AccTile extends StatelessWidget {
+  const _AccTile(
+      {required this.title,
+      required this.child,
+      this.icon,
+      this.initiallyOpen = false});
+  final String title;
+  final Widget child;
+  final IconData? icon;
+  final bool initiallyOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExpansionTile(
+      initiallyExpanded: initiallyOpen,
+      leading:
+          icon != null ? Icon(icon, color: NegarColors.brand) : null,
+      title: Text(title,
+          style: const TextStyle(
+              fontSize: 14, fontWeight: FontWeight.w700)),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: child,
+        ),
+      ],
+    );
+  }
+}
+
+// ─── Related (.related.products swiper) ──────────────────────────────────────
+
+class _RelatedSection extends ConsumerWidget {
+  const _RelatedSection({required this.ids});
+  final List<int> ids;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Container(
+      decoration: negarCardDecoration(),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('محصولات مشابه',
+              style:
+                  TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 210,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              reverse: true,
+              itemCount: ids.length,
+              separatorBuilder: (_, __) =>
+                  const SizedBox(width: 10),
+              itemBuilder: (_, i) {
+                final id = ids[i];
+                final async = ref.watch(productDetailProvider(id));
+                return SizedBox(
+                  width: 150,
+                  child: async.when(
+                    loading: () => Container(
+                      decoration: BoxDecoration(
+                        color: NegarColors.light,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Center(
+                          child: CircularProgressIndicator()),
+                    ),
+                    error: (_, __) => const SizedBox.shrink(),
+                    data: (p) {
+                      if (p == null) {
+                        return const SizedBox.shrink();
+                      }
+                      return GestureDetector(
+                        onTap: () =>
+                            context.push('/product/${p.id}'),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                                color: NegarColors.cardBorder),
+                            borderRadius:
+                                BorderRadius.circular(12),
+                          ),
+                          padding: const EdgeInsets.all(8),
+                          child: Column(
+                            crossAxisAlignment:
+                                CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(
+                                child: ClipRRect(
+                                  borderRadius:
+                                      BorderRadius.circular(8),
+                                  child: DemoImage(url: p.image),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(p.name,
+                                  maxLines: 2,
+                                  overflow:
+                                      TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight:
+                                          FontWeight.w600)),
+                              const SizedBox(height: 4),
+                              Text(
+                                  p.price.isNotEmpty
+                                      ? p.price
+                                      : '-',
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight:
+                                          FontWeight.w800,
+                                      color: p.onSale
+                                          ? NegarColors.sale
+                                          : NegarColors.dark)),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Sticky mobile buy bar (mirrors sticky .product-cart-box) ───────────────
+
+class _StickyBuyBar extends StatelessWidget {
+  const _StickyBuyBar({required this.product, required this.onAdd});
+  final Product product;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final price =
+        product.salePrice.isNotEmpty ? product.salePrice : product.price;
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: NegarColors.cardBorder)),
+        boxShadow: [
+          BoxShadow(
+              color: Color(0x1A1F2937),
+              blurRadius: 16,
+              offset: Offset(0, -4))
+        ],
+      ),
+      padding: EdgeInsets.fromLTRB(
+          12, 10, 12, 10 + MediaQuery.viewPaddingOf(context).bottom),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('قیمت:',
+                    style: TextStyle(
+                        fontSize: 11, color: NegarColors.muted)),
+                Text(price.isNotEmpty ? price : '-',
+                    style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: product.onSale
+                            ? NegarColors.sale
+                            : NegarColors.dark)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          SizedBox(
+            height: 46,
+            child: StyledButton(
+              label: 'افزودن به سبد',
+              icon: Icons.shopping_cart_outlined,
+              fontSize: 13,
+              onPressed: onAdd,
+            ),
+          ),
+        ],
       ),
     );
   }
