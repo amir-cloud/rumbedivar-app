@@ -423,7 +423,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
       Iterable<String>? autofill,
       int? maxLength}) {
     final demoStyle =
-        kDemoMode ? ref.watch(inputStyleProvider) : InputStyle.current;
+        kDemoMode ? ref.watch(inputStyleProvider) : InputStyleX.fromName(ref.watch(bootProvider).maybeWhen(data: (b) => b.config.appearance.inputStyle, orElse: () => null));
     final demoStyled = demoStyle != InputStyle.current;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),

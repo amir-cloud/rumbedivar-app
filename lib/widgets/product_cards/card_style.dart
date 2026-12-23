@@ -17,6 +17,13 @@ enum ProductCardStyle {
 }
 
 extension ProductCardStyleX on ProductCardStyle {
+  /// Server name → style, falling back to [ProductCardStyle.ecommerce].
+  static ProductCardStyle fromName(String? name) =>
+      ProductCardStyle.values.firstWhere(
+        (e) => e.name == name,
+        orElse: () => ProductCardStyle.ecommerce,
+      );
+
   String get label => switch (this) {
         ProductCardStyle.minimal => 'مینیمال',
         ProductCardStyle.elevated => 'برجسته',

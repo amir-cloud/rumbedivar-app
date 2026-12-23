@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../config/demo_config.dart';
+import '../../providers/app_providers.dart';
 import 'button_style.dart';
 
 const _brand = Color(0xFFC30960);
@@ -40,7 +42,13 @@ class StyledButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final style = ref.watch(buttonStyleProvider);
+    // Demo builds: live switcher wins. Real builds: server appearance.
+    final style = kDemoMode
+        ? ref.watch(buttonStyleProvider)
+        : AppButtonStyleX.fromName(ref.watch(bootProvider).maybeWhen(
+            data: (b) => b.config.appearance.buttonStyle,
+            orElse: () => null,
+          ));
     final effective = switch (style) {
             AppButtonStyle.current => _CurrentButton(
                 label: label,

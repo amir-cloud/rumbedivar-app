@@ -57,15 +57,54 @@ class StoreInfo {
   }
 }
 
+/// Server-driven app style variants (GET /config → config.appearance).
+/// Raw enum names; widgets map them via each style's `fromName` with
+/// fallback to the current/ecommerce defaults.
+class AppearanceConfig {
+  final String homeStyle;
+  final String productCardStyle;
+  final String inputStyle;
+  final String buttonStyle;
+
+  const AppearanceConfig({
+    this.homeStyle = 'current',
+    this.productCardStyle = 'ecommerce',
+    this.inputStyle = 'current',
+    this.buttonStyle = 'current',
+  });
+
+  factory AppearanceConfig.fromJson(Map<String, dynamic> json) {
+    final data = json['data'] is Map<String, dynamic>
+        ? json['data'] as Map<String, dynamic>
+        : json;
+    final appearance =
+        data['appearance'] is Map ? data['appearance'] as Map : const {};
+    String pick(String snake, String camel, String fallback) {
+      final v = appearance[snake] ?? appearance[camel] ?? data[snake] ?? data[camel];
+      return v is String && v.isNotEmpty ? v : fallback;
+    }
+
+    return AppearanceConfig(
+      homeStyle: pick('home_style', 'homeStyle', 'current'),
+      productCardStyle:
+          pick('product_card_style', 'productCardStyle', 'ecommerce'),
+      inputStyle: pick('input_style', 'inputStyle', 'current'),
+      buttonStyle: pick('button_style', 'buttonStyle', 'current'),
+    );
+  }
+}
+
 class AppConfig {
   final bool enableRegistration;
   final bool orderNotesEnabled;
+  final AppearanceConfig appearance;
   final Map<String, bool> apiToggles;
   final Map<String, bool> filterFlags;
 
   const AppConfig({
     this.enableRegistration = true,
     this.orderNotesEnabled = true,
+    this.appearance = const AppearanceConfig(),
     this.apiToggles = const {},
     this.filterFlags = const {},
   });
@@ -135,6 +174,7 @@ class AppConfig {
               ordering?['order_notes_enabled'] ??
               true,
           true),
+      appearance: AppearanceConfig.fromJson(data),
       apiToggles: toggles,
       filterFlags: filters,
     );

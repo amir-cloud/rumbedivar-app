@@ -90,12 +90,16 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ),
               ),
               data: (b) {
-                if (kDemoMode) {
-                  final style = ref.watch(homeStyleProvider);
-                  if (style != HomeStyle.current) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
+                // Demo builds: live switcher wins. Real builds: the home
+                // style chosen on the server (GET /config appearance).
+                final style = kDemoMode
+                    ? ref.watch(homeStyleProvider)
+                    : HomeStyleX.fromName(b.config.appearance.homeStyle);
+                if (style != HomeStyle.current) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (kDemoMode) ...[
                         const HomeStyleSwitcher(),
                         const SizedBox(height: 8),
                         Consumer(builder: (context, ref, _) {
@@ -107,18 +111,17 @@ class _HomePageState extends ConsumerState<HomePage> {
                             orElse: () => const SizedBox.shrink(),
                           );
                         }),
-                        AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 260),
-                          child: HomeStyleBody(
-                            key: ValueKey(style),
-                            content:
-                                HomeContent.fromLanding(b.landing),
-                            style: style,
-                          ),
-                        ),
                       ],
-                    );
-                  }
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 260),
+                        child: HomeStyleBody(
+                          key: ValueKey(style),
+                          content: HomeContent.fromLanding(b.landing),
+                          style: style,
+                        ),
+                      ),
+                    ],
+                  );
                 }
                 return _landingBody(b.landing, b.store.currencySymbol);
               },

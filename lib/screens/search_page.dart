@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -60,7 +60,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   @override
   Widget build(BuildContext context) {
     final demoStyle =
-        kDemoMode ? ref.watch(inputStyleProvider) : InputStyle.current;
+        kDemoMode ? ref.watch(inputStyleProvider) : InputStyleX.fromName(ref.watch(bootProvider).maybeWhen(data: (b) => b.config.appearance.inputStyle, orElse: () => null));
     final demoStyled = demoStyle != InputStyle.current;
     final state = ref.watch(searchProductsProvider);
     return Directionality(
@@ -154,18 +154,27 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     if (state.items.isEmpty) {
       return const Center(child: Text('محصولی یافت نشد'));
     }
-    if (kDemoMode) {
-      final style = ref.watch(productCardStyleProvider);
+    // Demo builds preview the live switcher; real builds use the server
+    // card style (ecommerce keeps the production grid).
+    final cardStyle = kDemoMode
+        ? ref.watch(productCardStyleProvider)
+        : ProductCardStyleX.fromName(ref.watch(bootProvider).maybeWhen(
+            data: (b) => b.config.appearance.productCardStyle,
+            orElse: () => null,
+          ));
+    if (kDemoMode || cardStyle != ProductCardStyle.ecommerce) {
+      final style = cardStyle;
       final catNames = ref.watch(categoriesProvider).maybeWhen(
             data: (list) => {for (final c in list) c.id: c.name},
             orElse: () => const <int, String>{},
           );
       return Column(
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(12, 0, 12, 4),
-            child: CardStyleSwitcher(),
-          ),
+          if (kDemoMode)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(12, 0, 12, 4),
+              child: CardStyleSwitcher(),
+            ),
           Expanded(
             child: ListView.separated(
               controller: _scroll,

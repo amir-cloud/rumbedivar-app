@@ -39,7 +39,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
 
   /// Demo input-style override (real builds always return current).
   InputStyle _demoStyle() =>
-      kDemoMode ? ref.watch(inputStyleProvider) : InputStyle.current;
+      kDemoMode ? ref.watch(inputStyleProvider) : InputStyleX.fromName(ref.watch(bootProvider).maybeWhen(data: (b) => b.config.appearance.inputStyle, orElse: () => null));
 
   String? _phoneError(String v) {
     final t = v.trim().replaceAll(RegExp(r'[\s\-()]'), '');

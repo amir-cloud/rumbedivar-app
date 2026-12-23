@@ -1,13 +1,39 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rumbedivar/demo/demo_data.dart';
+import 'package:rumbedivar/demo/demo_services.dart';
+import 'package:rumbedivar/models/landing.dart';
+import 'package:rumbedivar/models/store_config.dart';
+import 'package:rumbedivar/providers/app_providers.dart';
 import 'package:rumbedivar/widgets/button_styles/button_style.dart';
 import 'package:rumbedivar/widgets/button_styles/button_style_switcher.dart';
 import 'package:rumbedivar/widgets/button_styles/styled_button.dart';
 
+/// Fake store whose boot config carries the given server button style.
+class _FakeStoreService extends DemoStoreService {
+  _FakeStoreService(this.buttonStyleName);
+  String buttonStyleName;
+
+  @override
+  Future<({AppConfig config, LandingData landing, StoreInfo store})>
+      loadBoot({bool force = false}) async {
+    return (
+      config: AppConfig(
+        appearance: AppearanceConfig(buttonStyle: buttonStyleName),
+      ),
+      landing: demoLanding,
+      store: demoStore,
+    );
+  }
+}
+
 Widget _harness(AppButtonStyle style, {VoidCallback? onPressed}) {
   return ProviderScope(
-    overrides: [buttonStyleProvider.overrideWith((ref) => style)],
+    overrides: [
+      storeServiceProvider
+          .overrideWithValue(_FakeStoreService(style.name)),
+    ],
     child: Directionality(
       textDirection: TextDirection.rtl,
       child: MaterialApp(
@@ -41,9 +67,12 @@ void main() {
     }
   });
 
-  testWidgets('changing style restyles an already-built button',
+  testWidgets('changing server style restyles an already-built button',
       (tester) async {
-    final container = ProviderContainer();
+    final fake = _FakeStoreService('current');
+    final container = ProviderContainer(
+      overrides: [storeServiceProvider.overrideWithValue(fake)],
+    );
     addTearDown(container.dispose);
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -61,12 +90,14 @@ void main() {
       ),
     );
     await tester.pump();
-    // Default (current) renders a Material button.
+    // Server style "current" renders a Material button.
     expect(find.byType(ElevatedButton), findsOneWidget);
-    // Switch style live: the same button must re-skin without rebuild.
-    container.read(buttonStyleProvider.notifier).state =
-        AppButtonStyle.gradient;
-    await tester.pump();
+    // Server switches style: the same button must re-skin on boot refresh.
+    fake.buttonStyleName = 'gradient';
+    container.invalidate(bootProvider);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect(find.byType(ElevatedButton), findsNothing);
     expect(find.text('ثبت سفارش'), findsOneWidget);
   });

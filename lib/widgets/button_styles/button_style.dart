@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// [AppButtonStyle.current] which keeps each screen's own button.
 /// In demo mode the user can switch between them live and the primary
 /// call-to-action buttons (login, register, OTP, checkout) re-skin;
-/// real builds always use [AppButtonStyle.current].
+/// real builds use the server-chosen style (config.appearance.button_style).
 enum AppButtonStyle {
   current,
   elevated,
@@ -20,6 +20,13 @@ enum AppButtonStyle {
 }
 
 extension AppButtonStyleX on AppButtonStyle {
+  /// Server name → style, falling back to [AppButtonStyle.current].
+  static AppButtonStyle fromName(String? name) =>
+      AppButtonStyle.values.firstWhere(
+        (e) => e.name == name,
+        orElse: () => AppButtonStyle.current,
+      );
+
   String get label => switch (this) {
         AppButtonStyle.current => 'پیش‌فرض',
         AppButtonStyle.elevated => 'برجسته',

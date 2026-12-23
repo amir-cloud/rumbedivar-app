@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// pack, plus [InputStyle.current] which keeps each screen's own
 /// decoration. In demo mode the user can switch between them live and the
 /// choice re-skins every form (login, register, OTP, checkout, search,
-/// profile); real builds always use [InputStyle.current].
+/// profile); real builds use the server-chosen style
+/// (config.appearance.input_style).
 enum InputStyle {
   current,
   minimal,
@@ -20,6 +21,12 @@ enum InputStyle {
 }
 
 extension InputStyleX on InputStyle {
+  /// Server name → style, falling back to [InputStyle.current].
+  static InputStyle fromName(String? name) => InputStyle.values.firstWhere(
+        (e) => e.name == name,
+        orElse: () => InputStyle.current,
+      );
+
   String get label => switch (this) {
         InputStyle.current => 'پیش‌فرض',
         InputStyle.minimal => 'مینیمال خطی',

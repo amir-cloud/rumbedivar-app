@@ -99,15 +99,24 @@ class _CategoryProductsPageState extends ConsumerState<CategoryProductsPage> {
         ],
       );
     }
-    if (kDemoMode) {
+    // Demo builds preview the live switcher; real builds use the server
+    // card style (ecommerce keeps the production grid).
+    final cardStyle = kDemoMode
+        ? ref.watch(productCardStyleProvider)
+        : ProductCardStyleX.fromName(ref.watch(bootProvider).maybeWhen(
+            data: (b) => b.config.appearance.productCardStyle,
+            orElse: () => null,
+          ));
+    if (kDemoMode || cardStyle != ProductCardStyle.ecommerce) {
       // Switchable card styles need full-width rows (mixed heights).
-      final style = ref.watch(productCardStyleProvider);
+      final style = cardStyle;
       return Column(
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(12, 12, 12, 4),
-            child: CardStyleSwitcher(),
-          ),
+          if (kDemoMode)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(12, 12, 12, 4),
+              child: CardStyleSwitcher(),
+            ),
           Expanded(
             child: ListView.separated(
               controller: _scroll,

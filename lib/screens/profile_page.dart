@@ -250,7 +250,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   Widget _field(TextEditingController c, String label,
       {TextInputType? keyboard, String? Function(String?)? validator}) {
     final demoStyle =
-        kDemoMode ? ref.watch(inputStyleProvider) : InputStyle.current;
+        kDemoMode ? ref.watch(inputStyleProvider) : InputStyleX.fromName(ref.watch(bootProvider).maybeWhen(data: (b) => b.config.appearance.inputStyle, orElse: () => null));
     final demoStyled = demoStyle != InputStyle.current;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
