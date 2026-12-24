@@ -1,0 +1,18 @@
+{
+  "data": {
+    "enable_registration": true,
+    "order_notes_enabled": true,
+    "appearance": {
+      "home_style": "current",
+      "product_card_style": "ecommerce",
+      "input_style": "current",
+      "button_style": "current",
+      "selectors": {
+        "home_style": false,
+        "product_card_style": false,
+        "input_style": false,
+        "button_style": false
+      }
+    }
+  }
+}

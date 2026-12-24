@@ -86,6 +86,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       data: (b) => b.config.enableRegistration,
       orElse: () => true,
     );
+    // Hide the demo-settings entry when every selector is disabled
+    // in config (appearance.selectors all false).
+    final anySelectorEnabled = boot.maybeWhen(
+      data: (b) => b.config.appearance.anySelectorEnabled,
+      orElse: () => true,
+    );
     return SafeArea(
       child: Center(
         child: SingleChildScrollView(
@@ -263,7 +269,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             textAlign: TextAlign.center,
                           ),
                         ],
-                        if (kDemoMode) ...[
+                        if (kDemoMode && anySelectorEnabled) ...[
                           const SizedBox(height: 12),
                           SizedBox(
                             width: double.infinity,

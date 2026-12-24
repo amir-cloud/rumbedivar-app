@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'config/bundled_config.dart';
 import 'config/demo_config.dart';
 import 'core/page_transitions.dart';
 import 'core/router_support.dart';
@@ -27,6 +28,10 @@ import 'screens/search_page.dart';
 import 'screens/splash_page.dart';
 import 'widgets/animated_brand_background.dart';
 import 'widgets/app_nav.dart';
+import 'widgets/button_styles/button_style.dart';
+import 'widgets/home_styles/home_style.dart';
+import 'widgets/input_styles/input_style.dart';
+import 'widgets/product_cards/card_style.dart';
 import 'widgets/shell_app_bar.dart';
 
 GoRouter createRouter(AuthState authState, {String initialLocation = '/splash'}) {
@@ -247,17 +252,33 @@ void main() async {
         ),
       );
   await appAuthState.boot();
+  final overrides = <Override>[
+    if (kDemoMode) ...[
+      authServiceProvider.overrideWithValue(DemoAuthService()),
+      storeServiceProvider.overrideWithValue(DemoStoreService()),
+      catalogServiceProvider.overrideWithValue(DemoCatalogService()),
+      checkoutServiceProvider.overrideWithValue(DemoCheckoutService()),
+      ordersServiceProvider.overrideWithValue(DemoOrdersService()),
+      customerServiceProvider.overrideWithValue(DemoCustomerService()),
+    ],
+  ];
+  if (kDemoMode) {
+    // Demo styles load from bundled assets/config.json; the live
+    // switchers remain as runtime overrides on top of these values.
+    final appearance = (await loadBundledConfig()).appearance;
+    overrides.addAll([
+      homeStyleProvider
+          .overrideWith((ref) => HomeStyleX.fromName(appearance.homeStyle)),
+      productCardStyleProvider.overrideWith(
+          (ref) => ProductCardStyleX.fromName(appearance.productCardStyle)),
+      inputStyleProvider
+          .overrideWith((ref) => InputStyleX.fromName(appearance.inputStyle)),
+      buttonStyleProvider.overrideWith(
+          (ref) => AppButtonStyleX.fromName(appearance.buttonStyle)),
+    ]);
+  }
   runApp(ProviderScope(
-    overrides: kDemoMode
-        ? [
-            authServiceProvider.overrideWithValue(DemoAuthService()),
-            storeServiceProvider.overrideWithValue(DemoStoreService()),
-            catalogServiceProvider.overrideWithValue(DemoCatalogService()),
-            checkoutServiceProvider.overrideWithValue(DemoCheckoutService()),
-            ordersServiceProvider.overrideWithValue(DemoOrdersService()),
-            customerServiceProvider.overrideWithValue(DemoCustomerService()),
-          ]
-        : const [],
+    overrides: overrides,
     child: MainApp(router: createRouter(appAuthState)),
   ));
 }

@@ -60,18 +60,37 @@ class StoreInfo {
 /// Server-driven app style variants (GET /config → config.appearance).
 /// Raw enum names; widgets map them via each style's `fromName` with
 /// fallback to the current/ecommerce defaults.
+///
+/// `selectors` toggles whether each demo style switcher is shown:
+/// `"appearance": { "selectors": { "home_style": false, ... } }`
+/// (top-level `"selectors"` is also accepted). Missing keys default true.
 class AppearanceConfig {
   final String homeStyle;
   final String productCardStyle;
   final String inputStyle;
   final String buttonStyle;
+  final bool homeSelectorEnabled;
+  final bool productCardSelectorEnabled;
+  final bool inputSelectorEnabled;
+  final bool buttonSelectorEnabled;
 
   const AppearanceConfig({
     this.homeStyle = 'current',
     this.productCardStyle = 'ecommerce',
     this.inputStyle = 'current',
     this.buttonStyle = 'current',
+    this.homeSelectorEnabled = true,
+    this.productCardSelectorEnabled = true,
+    this.inputSelectorEnabled = true,
+    this.buttonSelectorEnabled = true,
   });
+
+  /// True if at least one demo style selector is enabled.
+  bool get anySelectorEnabled =>
+      homeSelectorEnabled ||
+      productCardSelectorEnabled ||
+      inputSelectorEnabled ||
+      buttonSelectorEnabled;
 
   factory AppearanceConfig.fromJson(Map<String, dynamic> json) {
     final data = json['data'] is Map<String, dynamic>
@@ -84,12 +103,32 @@ class AppearanceConfig {
       return v is String && v.isNotEmpty ? v : fallback;
     }
 
+    final selectors = appearance['selectors'] is Map
+        ? appearance['selectors'] as Map
+        : (data['selectors'] is Map ? data['selectors'] as Map : const {});
+    bool pickFlag(String snake, String camel) {
+      final v = selectors[snake] ?? selectors[camel];
+      if (v is bool) return v;
+      if (v is num) return v != 0;
+      if (v is String) {
+        final s = v.toLowerCase();
+        if (s == '0' || s == 'false' || s == 'no') return false;
+        if (s == '1' || s == 'true' || s == 'yes') return true;
+      }
+      return true;
+    }
+
     return AppearanceConfig(
       homeStyle: pick('home_style', 'homeStyle', 'current'),
       productCardStyle:
           pick('product_card_style', 'productCardStyle', 'ecommerce'),
       inputStyle: pick('input_style', 'inputStyle', 'current'),
       buttonStyle: pick('button_style', 'buttonStyle', 'current'),
+      homeSelectorEnabled: pickFlag('home_style', 'homeStyle'),
+      productCardSelectorEnabled:
+          pickFlag('product_card_style', 'productCardStyle'),
+      inputSelectorEnabled: pickFlag('input_style', 'inputStyle'),
+      buttonSelectorEnabled: pickFlag('button_style', 'buttonStyle'),
     );
   }
 }

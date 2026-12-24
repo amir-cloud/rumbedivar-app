@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../config/demo_config.dart';
+import '../../providers/app_providers.dart';
 import 'home_style.dart';
 
 /// Demo-only strip for switching the home-page style live.
@@ -12,6 +13,11 @@ class HomeStyleSwitcher extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!kDemoMode) return const SizedBox.shrink();
+    // Disabled in config (appearance.selectors.home_style == false)?
+    final enabled = ref.watch(bootProvider).maybeWhen(
+        data: (b) => b.config.appearance.homeSelectorEnabled,
+        orElse: () => true);
+    if (!enabled) return const SizedBox.shrink();
     final current = ref.watch(homeStyleProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

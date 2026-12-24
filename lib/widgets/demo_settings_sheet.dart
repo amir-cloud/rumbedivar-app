@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/store_config.dart';
+import '../providers/app_providers.dart';
 import 'button_styles/button_style_switcher.dart';
 import 'home_styles/home_style_switcher.dart';
 import 'input_styles/input_style_switcher.dart';
@@ -16,11 +19,21 @@ Future<void> showDemoSettingsSheet(BuildContext context) {
   );
 }
 
-class _DemoSettingsSheet extends StatelessWidget {
+class _DemoSettingsSheet extends ConsumerWidget {
   const _DemoSettingsSheet();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Selectors disabled in config (appearance.selectors) are omitted.
+    final appearance = ref.watch(bootProvider).maybeWhen(
+        data: (b) => b.config.appearance,
+        orElse: () => const AppearanceConfig());
+    final switchers = <Widget>[
+      if (appearance.homeSelectorEnabled) const HomeStyleSwitcher(),
+      if (appearance.productCardSelectorEnabled) const CardStyleSwitcher(),
+      if (appearance.inputSelectorEnabled) const InputStyleSwitcher(),
+      if (appearance.buttonSelectorEnabled) const AppButtonStyleSwitcher(),
+    ];
     return Directionality(
       textDirection: TextDirection.rtl,
       child: SafeArea(
@@ -66,13 +79,10 @@ class _DemoSettingsSheet extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                const HomeStyleSwitcher(),
-                const SizedBox(height: 12),
-                const CardStyleSwitcher(),
-                const SizedBox(height: 12),
-                const InputStyleSwitcher(),
-                const SizedBox(height: 12),
-                const AppButtonStyleSwitcher(),
+                for (var i = 0; i < switchers.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 12),
+                  switchers[i],
+                ],
                 const SizedBox(height: 8),
                 SizedBox(
                   width: double.infinity,

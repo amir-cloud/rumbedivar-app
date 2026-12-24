@@ -1,3 +1,4 @@
+import '../config/bundled_config.dart';
 import '../core/api_client.dart';
 import '../models/auth_result.dart';
 import '../models/cart.dart';
@@ -76,7 +77,10 @@ class DemoStoreService extends StoreService {
   @override
   Future<({AppConfig config, LandingData landing, StoreInfo store})> loadBoot(
       {bool force = false}) async {
-    return _demoDelay((config: demoConfig, landing: demoLanding, store: demoStore), 300);
+    // Demo styles/flags come from bundled assets/config.json (same shape
+    // as server GET /config); loadBundledConfig falls back to defaults.
+    final config = await loadBundledConfig();
+    return _demoDelay((config: config, landing: demoLanding, store: demoStore), 300);
   }
 
   @override
