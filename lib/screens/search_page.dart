@@ -10,6 +10,7 @@ import '../widgets/input_styles/input_style.dart';
 import '../widgets/input_styles/styled_field.dart';
 import '../providers/app_providers.dart';
 import '../widgets/demo_image.dart';
+import '../widgets/search_hint.dart';
 import '../widgets/product_cards/card_style.dart';
 import '../widgets/product_cards/card_style_switcher.dart';
 import '../widgets/product_cards/product_style_cards.dart';
@@ -17,7 +18,15 @@ import '../widgets/skeleton.dart';
 
 /// Product search page (moved from catalog).
 class SearchPage extends ConsumerStatefulWidget {
-  const SearchPage({super.key});
+  const SearchPage({super.key, this.initialQuery, this.initialOnSale = false});
+
+  /// Query handed over from the home search box (`/search?q=…`), if any.
+  final String? initialQuery;
+
+  /// Load only discounted products initially (`/search?on_sale=1`,
+  /// e.g. the home «تخفیفات ویژه» view-all); text search then applies
+  /// on top of the sale filter.
+  final bool initialOnSale;
 
   @override
   ConsumerState<SearchPage> createState() => _SearchPageState();
@@ -32,6 +41,15 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
+    final q = widget.initialQuery?.trim() ?? '';
+    if (q.isNotEmpty) {
+      _search.text = q;
+    }
+    if (q.isNotEmpty || widget.initialOnSale) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _apply();
+      });
+    }
   }
 
   @override
@@ -50,11 +68,16 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 
   void _apply() {
     final q = _search.text.trim();
+    final onSale = widget.initialOnSale ? true : null;
     if (q.isEmpty) {
-      ref.read(searchProductsProvider.notifier).loadFirst(const ProductQuery());
+      ref
+          .read(searchProductsProvider.notifier)
+          .loadFirst(ProductQuery(onSale: onSale));
       return;
     }
-    ref.read(searchProductsProvider.notifier).loadFirst(ProductQuery(search: q));
+    ref
+        .read(searchProductsProvider.notifier)
+        .loadFirst(ProductQuery(search: q, onSale: onSale));
   }
 
   @override
@@ -63,6 +86,31 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         kDemoMode ? ref.watch(inputStyleProvider) : InputStyleX.fromName(ref.watch(bootProvider).maybeWhen(data: (b) => b.config.appearance.inputStyle, orElse: () => null));
     final demoStyled = demoStyle != InputStyle.current;
     final state = ref.watch(searchProductsProvider);
+    final clearButton = _search.text.isEmpty
+        ? null
+        : IconButton(
+            icon: const Icon(Icons.clear),
+            onPressed: () {
+              _search.clear();
+              _apply();
+              setState(() {});
+            },
+          );
+    // No hintText here: the rich hint widget below carries the placeholder
+    // (hint + hintText cannot both be set).
+    final InputDecoration decoration = demoStyled
+        ? StyledField.decoration(
+            demoStyle,
+            icon: Icons.search,
+            suffix: clearButton,
+          )
+        : InputDecoration(
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: clearButton,
+            border:
+                OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            isDense: true,
+          );
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Column(
@@ -79,39 +127,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 cursorColor: demoStyled
                     ? StyledField.cursorColor(demoStyle)
                     : null,
-                decoration: demoStyled
-                    ? StyledField.decoration(
-                        demoStyle,
-                        hint: 'جستجوی محصول...',
-                        icon: Icons.search,
-                        suffix: _search.text.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear),
-                                onPressed: () {
-                                  _search.clear();
-                                  _apply();
-                                  setState(() {});
-                                },
-                              )
-                            : null,
-                      )
-                    : InputDecoration(
-                        hintText: 'جستجوی محصول...',
-                        prefixIcon: const Icon(Icons.search),
-                        suffixIcon: _search.text.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear),
-                                onPressed: () {
-                                  _search.clear();
-                                  _apply();
-                                  setState(() {});
-                                },
-                              )
-                            : null,
-                        border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12)),
-                        isDense: true,
-                      ),
+                decoration: decoration.copyWith(
+                  hint: Builder(
+                    builder: (context) => buildSearchHint(context, decoration),
+                  ),
+                ),
               textInputAction: TextInputAction.search,
               onChanged: (_) {
                 setState(() {});
@@ -130,8 +150,18 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 
   Widget _body(ProductsState state) {
     final hasQuery = _search.text.trim().isNotEmpty;
-    if (!hasQuery && state.items.isEmpty && !state.loading && state.error == null) {
+    if (!hasQuery &&
+        !widget.initialOnSale &&
+        state.items.isEmpty &&
+        !state.loading &&
+        state.error == null) {
       return const Center(child: Text('برای جستجو نام محصول را وارد کنید'));
+    }
+    if (widget.initialOnSale &&
+        !hasQuery &&
+        state.items.isEmpty &&
+        state.error == null) {
+      return const SkeletonGrid();
     }
     if (state.loading && state.items.isEmpty) {
       return const SkeletonGrid();

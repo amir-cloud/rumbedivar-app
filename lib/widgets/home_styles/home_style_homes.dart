@@ -3,7 +3,9 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../models/product_prices.dart';
 import '../demo_image.dart';
+import '../home_product_card.dart';
 import 'home_content.dart';
 import 'home_style.dart';
 
@@ -73,13 +75,15 @@ class _Header extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 24),
-          Text(title,
-              style: TextStyle(
-                  color: fg,
-                  fontSize: 32,
-                  height: 1.25,
-                  fontWeight: FontWeight.w800)),
+          if (title.trim().isNotEmpty) ...[
+            const SizedBox(height: 24),
+            Text(title,
+                style: TextStyle(
+                    color: fg,
+                    fontSize: 32,
+                    height: 1.25,
+                    fontWeight: FontWeight.w800)),
+          ],
           if (subtitle.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(subtitle,
@@ -170,7 +174,6 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 12),
       child: Row(
@@ -192,12 +195,10 @@ class _SectionTitle extends StatelessWidget {
                         color: dark ? Colors.white60 : _muted,
                         fontWeight: FontWeight.w600)),
                 const SizedBox(width: 4),
-                Icon(
-                    isRtl
-                        ? Icons.arrow_back
-                        : Icons.arrow_forward,
-                    size: 14,
-                    color: dark ? Colors.white60 : _muted),
+                // arrow_forward auto-flips in RTL (matchTextDirection on the
+                // IconData); arrow_back would flip to point right in RTL.
+                Icon(Icons.arrow_forward,
+                    size: 14, color: dark ? Colors.white60 : _muted),
               ],
             ),
           ),
@@ -224,6 +225,14 @@ class _HomeProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final priceVal = parseOfferPrice(p.price);
+    final oldVal = parseOfferPrice(p.oldPrice);
+    final percent = (oldVal != null &&
+            priceVal != null &&
+            oldVal > 0 &&
+            oldVal > priceVal)
+        ? ((oldVal - priceVal) / oldVal * 100).round()
+        : null;
     return InkWell(
       borderRadius: BorderRadius.circular(compact ? 15 : 20),
       onTap: p.productId != null && p.productId!.isNotEmpty
@@ -251,22 +260,12 @@ class _HomeProductCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Stack(
-              children: [
-                SizedBox(
-                  height: compact ? 108 : 140,
-                  width: double.infinity,
-                  child: p.imageUrl.isNotEmpty
-                      ? DemoImage(url: p.imageUrl, borderRadius: 14)
-                      : const Icon(Icons.image_outlined, size: 40),
-                ),
-                if (p.onSale)
-                  const Positioned(
-                    top: 7,
-                    right: 7,
-                    child: _SaleDot(),
-                  ),
-              ],
+            SizedBox(
+              height: compact ? 108 : 140,
+              width: double.infinity,
+              child: p.imageUrl.isNotEmpty
+                  ? DemoImage(url: p.imageUrl, borderRadius: 14)
+                  : const Icon(Icons.image_outlined, size: 40),
             ),
             const SizedBox(height: 10),
             Text(p.name,
@@ -284,53 +283,128 @@ class _HomeProductCard extends StatelessWidget {
                   style: TextStyle(
                       fontSize: 10,
                       color: dark ? Colors.white54 : _muted)),
+            if (p.rating > 0 || p.colors.isNotEmpty) ...[
+              const SizedBox(height: 5),
+              Row(
+                children: [
+                  if (p.rating > 0)
+                    Expanded(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.star_rounded,
+                              color: Color(0xFFFFB547), size: 13),
+                          const SizedBox(width: 2),
+                          Flexible(
+                            child: Text(p.rating.toStringAsFixed(1),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: dark ? Colors.white : _ink)),
+                          ),
+                          if (p.ratingCount > 0)
+                            Flexible(
+                              child: Text(' (${p.ratingCount})',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                      fontSize: 10,
+                                      color: dark
+                                          ? Colors.white54
+                                          : _muted)),
+                            ),
+                        ],
+                      ),
+                    ),
+                  for (var i = 0; i < p.colors.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 4),
+                    Container(
+                      width: 14,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: p.colors[i],
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.black12),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+            if (p.shortDescription.isNotEmpty) ...[
+              const SizedBox(height: 3),
+              Text(p.shortDescription,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: 10, color: dark ? Colors.white54 : _muted)),
+            ],
             const SizedBox(height: 7),
-            Row(
-              children: [
-                Flexible(
-                  child: Text(
-                      p.price.isNotEmpty ? p.price : '—',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: dark ? Colors.white : _ink)),
-                ),
-                if (p.oldPrice.isNotEmpty) ...[
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(p.oldPrice,
+            Align(
+              alignment: Alignment.bottomLeft,
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (percent != null || p.oldPrice.isNotEmpty)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (percent != null && percent > 0)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE53935),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text('٪$percent',
+                                  style: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white)),
+                            ),
+                          if (percent != null &&
+                              percent > 0 &&
+                              p.oldPrice.isNotEmpty)
+                            const SizedBox(width: 6),
+                          if (p.oldPrice.isNotEmpty)
+                            Flexible(
+                              child: ThinStrikeText(p.oldPrice,
+                                style: TextStyle(
+                                    fontSize: 12,
+                                    color: (dark
+                                            ? Colors.white54
+                                            : _muted)
+                                        .withValues(alpha: 0.55),
+                                    decoration: TextDecoration.lineThrough,
+                                    decorationThickness: 0.5,
+                                    decorationColor: (dark
+                                            ? Colors.white54
+                                            : _muted)
+                                        .withValues(alpha: 0.55)))),
+                        ],
+                      ),
+                    if (percent != null || p.oldPrice.isNotEmpty)
+                      const SizedBox(height: 3),
+                    Text(p.price.isNotEmpty ? p.price : '—',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 10,
-                            color: _muted,
-                            decoration: TextDecoration.lineThrough)),
-                  ),
-                ],
-              ],
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: dark ? Colors.white : _ink)),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _SaleDot extends StatelessWidget {
-  const _SaleDot();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-          color: const Color(0xFFE84D67),
-          borderRadius: BorderRadius.circular(7)),
-      child: const Text('حراج',
-          style: TextStyle(
-              color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900)),
     );
   }
 }
@@ -357,7 +431,7 @@ class _ProductRow extends StatelessWidget {
       );
     }
     return SizedBox(
-      height: compact ? 212 : 262,
+      height: compact ? 260 : 304,
       child: ListView.separated(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         scrollDirection: Axis.horizontal,
@@ -583,9 +657,10 @@ class _GlassHome extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 22),
-                      Text(content.heroTitle,
-                          style: const TextStyle(
-                              fontSize: 30, fontWeight: FontWeight.w800)),
+                      if (content.heroTitle.trim().isNotEmpty)
+                        Text(content.heroTitle,
+                            style: const TextStyle(
+                                fontSize: 30, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 7),
                       Text(content.heroSubtitle,
                           style: const TextStyle(
@@ -783,7 +858,6 @@ class _HorizontalProduct extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
       child: InkWell(
@@ -827,9 +901,7 @@ class _HorizontalProduct extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(isRtl
-                  ? Icons.arrow_back
-                  : Icons.arrow_forward, size: 18),
+              const Icon(Icons.arrow_forward, size: 18),
             ],
           ),
         ),
@@ -953,12 +1025,13 @@ class _GradientHome extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 32),
-                Text(content.heroTitle,
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 34,
-                        height: 1.4,
-                        fontWeight: FontWeight.w800)),
+                if (content.heroTitle.trim().isNotEmpty)
+                  Text(content.heroTitle,
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 34,
+                          height: 1.4,
+                          fontWeight: FontWeight.w800)),
                 const SizedBox(height: 10),
                 Text(content.heroSubtitle,
                     style: const TextStyle(
@@ -1038,11 +1111,12 @@ class _CompactHome extends StatelessWidget {
                             style: const TextStyle(
                                 fontSize: 12, fontWeight: FontWeight.w900)),
                         const SizedBox(height: 6),
-                        Text(content.heroTitle,
-                            style: const TextStyle(
-                                fontSize: 21,
-                                height: 1.4,
-                                fontWeight: FontWeight.w800)),
+                        if (content.heroTitle.trim().isNotEmpty)
+                          Text(content.heroTitle,
+                              style: const TextStyle(
+                                  fontSize: 21,
+                                  height: 1.4,
+                                  fontWeight: FontWeight.w800)),
                       ],
                     ),
                   ),
@@ -1156,11 +1230,12 @@ class _EditorialHome extends StatelessWidget {
                             style: TextStyle(
                                 fontSize: 8, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 18),
-                        Text(content.heroTitle,
-                            style: const TextStyle(
-                                fontSize: 30,
-                                height: 1.3,
-                                fontWeight: FontWeight.w800)),
+                        if (content.heroTitle.trim().isNotEmpty)
+                          Text(content.heroTitle,
+                              style: const TextStyle(
+                                  fontSize: 30,
+                                  height: 1.3,
+                                  fontWeight: FontWeight.w800)),
                         const SizedBox(height: 10),
                         Text(content.heroSubtitle,
                             style:

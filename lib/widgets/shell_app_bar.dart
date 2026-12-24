@@ -76,7 +76,9 @@ class ShellAppBar extends ConsumerWidget implements PreferredSizeWidget {
       case '/catalog':
         return AppBar(title: const Text('دسته بندی ها'));
       case '/search':
-        return AppBar(title: const Text('جستجو'));
+        final extra = GoRouterState.of(context).extra;
+        return AppBar(
+            title: Text(extra is String ? extra : 'جستجو'));
       case '/cart':
         final cart = ref.watch(cartProvider);
         return AppBar(

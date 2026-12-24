@@ -1,6 +1,9 @@
+import 'dart:ui' show Color;
+
 import '../../config/demo_config.dart';
 import '../../demo/demo_data.dart' as demo;
 import '../../models/product.dart';
+import '../../models/product_colors.dart';
 
 /// Lightweight view-models the home styles render.
 /// Built from the landing payload, with demo seed fallback in demo mode.
@@ -13,7 +16,10 @@ class HomeProduct {
     this.oldPrice = '',
     this.imageUrl = '',
     this.rating = 0,
+    this.ratingCount = 0,
     this.onSale = false,
+    this.shortDescription = '',
+    this.colors = const [],
   });
 
   final String? productId;
@@ -23,7 +29,10 @@ class HomeProduct {
   final String oldPrice;
   final String imageUrl;
   final double rating;
+  final int ratingCount;
   final bool onSale;
+  final String shortDescription;
+  final List<Color> colors;
 
   factory HomeProduct.fromProduct(Product p, {String category = ''}) {
     return HomeProduct(
@@ -34,7 +43,14 @@ class HomeProduct {
       oldPrice: p.onSale ? p.regularPrice : '',
       imageUrl: p.image.isNotEmpty ? p.image : kDemoArt(p),
       rating: p.rating,
+      ratingCount: p.ratingCount,
       onSale: p.onSale,
+      shortDescription:
+          p.shortDescription.isNotEmpty ? p.shortDescription : p.subtitle,
+      colors: p.colors
+          .map(colorFromHex)
+          .whereType<Color>()
+          .toList(),
     );
   }
 
@@ -99,6 +115,7 @@ class HomeContent {
       final imgStr = img is List && img.isNotEmpty
           ? '${img.first is Map ? img.first['src'] : img.first}'
           : '${img ?? ''}';
+      final map = Map<String, dynamic>.from(m);
       return HomeProduct(
         productId: m['id'] != null ? '${m['id']}' : null,
         name: '${m['name'] ?? ''}',
@@ -106,8 +123,11 @@ class HomeContent {
         price: '${m['price'] ?? ''}',
         oldPrice: '${m['regular_price'] ?? m['regularPrice'] ?? ''}',
         imageUrl: imgStr,
-        rating: ((m['rating'] ?? m['average_rating'] ?? 0) as num?)?.toDouble() ?? 0,
+        rating: productRatingOf(map),
+        ratingCount: productRatingCountOf(map),
         onSale: m['on_sale'] == true || m['onSale'] == true,
+        shortDescription: productShortDescriptionOf(map),
+        colors: productColorsOf(map),
       );
     }).toList();
 

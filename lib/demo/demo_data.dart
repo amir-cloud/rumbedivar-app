@@ -41,7 +41,7 @@ const AppConfig demoConfig = AppConfig(
 );
 
 const LandingData demoLanding = LandingData(
-  heroTitle: 'روم به دیوار (نسخه نمایشی)',
+  heroTitle: '',
   heroSubtitle: 'هرچیزی که روتون نمیشه بخرید!',
   heroImage: kDemoAssetImage,
   ctaText: 'مشاهده کاتالوگ',
@@ -66,6 +66,130 @@ const LandingData demoLanding = LandingData(
       image: kDemoAssetImage,
       title: 'پرداخت امن در محل',
       content: 'پرداخت هنگام تحویل و پیگیری آسان از بخش سفارش‌ها. بزن بریم!',
+    ),
+  ],
+  showSlider: true,
+  sliderSlides: [
+    HomeSlide(
+      image: kDemoAssetImage,
+      linkType: 'url',
+      linkUrl: '/catalog',
+      url: '/catalog',
+    ),
+    HomeSlide(
+      image: kDemoAssetImage,
+      linkType: 'url',
+      linkUrl: '/search',
+      url: '/search',
+    ),
+    HomeSlide(image: kDemoAssetImage),
+  ],
+  homeSections: [
+    HomeSection(
+      title: 'مراقبت شخصی',
+      categoryIds: [1],
+      categoryNames: ['مراقبت شخصی'],
+      cardHeight: 200,
+      products: [
+        {
+          'id': 101,
+          'name': 'کرم مرطوب‌کننده آلوئه‌ورا',
+          'image': kDemoAssetImage,
+          'price': '۱۸۹٬۰۰۰',
+          'regular_price': '۲۴۹٬۰۰۰',
+          'on_sale': true,
+          'rating': 4.5,
+          'rating_count': 132,
+          'short_description': 'مرطوب‌کننده روزانه — نسخه نمایشی',
+          'colors': ['#C30960', '#F5F5F5', '#202333'],
+        },
+        {
+          'id': 105,
+          'name': 'ست بهداشتی سفر',
+          'image': kDemoAssetImage,
+          'price': '۳۲۰٬۰۰۰',
+          'regular_price': '۳۲۰٬۰۰۰',
+        },
+        {
+          'id': 112,
+          'name': 'ژل شستشوی صورت',
+          'image': kDemoAssetImage,
+          'price': '۱۳۵٬۰۰۰',
+          'regular_price': '۱۳۵٬۰۰۰',
+        },
+      ],
+    ),
+    HomeSection(
+      type: 'banner',
+      image: kDemoAssetImage,
+      linkType: 'page',
+      page: '/catalog',
+      url: '/catalog',
+    ),
+    HomeSection(
+      title: 'آرایشی و عطر',
+      categoryIds: [2, 3],
+      categoryNames: ['آرایشی', 'عطر و ادکلن'],
+      cardHeight: 216,
+      products: [
+        {
+          'id': 103,
+          'name': 'رژ لب مات مخملی',
+          'image': kDemoAssetImage,
+          'price': '۲۲۰٬۰۰۰',
+          'regular_price': '۲۹۰٬۰۰۰',
+          'sale_price': '۲۲۰٬۰۰۰',
+          'on_sale': true,
+          'rating': 4.8,
+          'rating_count': 210,
+          'short_description': 'رژ لب مات مخملی — نسخه نمایشی',
+          'colors': ['#E53935', '#EC407A', '#795548'],
+        },
+        {
+          'id': 104,
+          'name': 'ادکلن شب ماندگار',
+          'image': kDemoAssetImage,
+          'price': '۸۹۰٬۰۰۰',
+          'regular_price': '۸۹۰٬۰۰۰',
+        },
+        {
+          'id': 106,
+          'name': 'عطر خنک روزانه',
+          'image': kDemoAssetImage,
+          'price': '۶۵۰٬۰۰۰',
+          'regular_price': '۷۵۰٬۰۰۰',
+          'sale_price': '۶۵۰٬۰۰۰',
+          'on_sale': true,
+        },
+      ],
+    ),
+    HomeSection(
+      type: 'categories',
+      title: 'دسته‌بندی‌ها',
+      categoryIds: [1, 2, 3, 4],
+      categoryNames: ['مراقبت شخصی', 'آرایشی', 'عطر و ادکلن', 'تخفیف‌دارها'],
+      layout: 'single',
+      categories: [
+        {'id': 1, 'name': 'مراقبت شخصی', 'slug': 'personal-care', 'count': 4, 'image': kDemoAssetImage},
+        {'id': 2, 'name': 'آرایشی', 'slug': 'cosmetics', 'count': 3, 'image': kDemoAssetImage},
+        {'id': 3, 'name': 'عطر و ادکلن', 'slug': 'perfume', 'count': 3, 'image': kDemoAssetImage},
+        {'id': 4, 'name': 'تخفیف‌دارها', 'slug': 'sale', 'count': 2, 'image': kDemoAssetImage},
+      ],
+    ),
+    HomeSection(
+      type: 'categories',
+      title: 'همه دسته‌ها',
+      categoryIds: [1, 2, 3, 4],
+      categoryNames: ['مراقبت شخصی', 'آرایشی', 'عطر و ادکلن', 'تخفیف‌دارها'],
+      layout: 'multi',
+      categories: [
+        {'id': 1, 'name': 'مراقبت شخصی', 'slug': 'personal-care', 'count': 4, 'image': kDemoAssetImage},
+        {'id': 2, 'name': 'آرایشی', 'slug': 'cosmetics', 'count': 3, 'image': kDemoAssetImage},
+        {'id': 3, 'name': 'عطر و ادکلن', 'slug': 'perfume', 'count': 3, 'image': kDemoAssetImage},
+        {'id': 4, 'name': 'تخفیف‌دارها', 'slug': 'sale', 'count': 2, 'image': kDemoAssetImage},
+        {'id': 1, 'name': 'مراقبت شخصی', 'slug': 'personal-care', 'count': 4, 'image': kDemoAssetImage},
+        {'id': 2, 'name': 'آرایشی', 'slug': 'cosmetics', 'count': 3, 'image': kDemoAssetImage},
+      ],
     ),
   ],
 );
@@ -100,6 +224,7 @@ final List<Product> demoProducts = [
     ribbons: [
       {'title': 'فروش ویژه', 'color': '#E11D48', 'icon': ''},
     ],
+    colors: ['#C30960', '#F5F5F5', '#202333'],
   ),
   const Product(
     id: 102, name: 'شامپو بدن لاکچری', slug: 'luxury-bodywash',
@@ -129,6 +254,7 @@ final List<Product> demoProducts = [
     ribbons: [
       {'title': 'پرفروش', 'color': '#C30960', 'icon': ''},
     ],
+    colors: ['#E53935', '#EC407A', '#795548'],
   ),
   const Product(
     id: 104, name: 'ادکلن شب ماندگار', slug: 'night-perfume',

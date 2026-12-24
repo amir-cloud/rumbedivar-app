@@ -47,6 +47,14 @@ final categoriesProvider =
   return ref.watch(catalogServiceProvider).getCategories();
 });
 
+/// Discounted products for the Home «تخفیفات ویژه» rail when the landing
+/// payload carries no (discounted) featured products.
+final saleProductsProvider = FutureProvider<List<Product>>((ref) async {
+  return ref
+      .watch(catalogServiceProvider)
+      .getProducts(const ProductQuery(onSale: true, perPage: 10));
+});
+
 /// Paginated products with infinite scroll (Step 3).
 class ProductsState {
   final List<Product> items;

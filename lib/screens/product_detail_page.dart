@@ -9,6 +9,7 @@ import '../providers/cart_provider.dart';
 import '../theme/negarshop_theme.dart';
 import '../widgets/button_styles/styled_button.dart';
 import '../widgets/demo_image.dart';
+import '../widgets/home_product_card.dart';
 
 /// Negarshop single-product theme port (Flutter).
 ///
@@ -142,6 +143,9 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
       p.regularPrice.isNotEmpty ? p.regularPrice : p.price,
       p.salePrice.isNotEmpty ? p.salePrice : p.price,
     );
+    final currency = ref
+        .watch(bootProvider)
+        .maybeWhen(data: (b) => b.store.currencySymbol, orElse: () => 'تومان');
     final width = MediaQuery.sizeOf(context).width;
     final isWide = width >= 900;
 
@@ -180,6 +184,7 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
                         const SizedBox(height: 12),
                         _CartBox(
                             product: p,
+                            currency: currency,
                             onAdd: () => _addToCart(p),
                             compact: false),
                       ],
@@ -205,7 +210,11 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
               const SizedBox(height: 12),
               _CommentsMeta(product: p),
               const SizedBox(height: 12),
-              _CartBox(product: p, onAdd: () => _addToCart(p), compact: false),
+              _CartBox(
+                  product: p,
+                  currency: currency,
+                  onAdd: () => _addToCart(p),
+                  compact: false),
             ],
             const SizedBox(height: 12),
             const _FeaturesStrip(),
@@ -235,7 +244,8 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
             left: 0,
             right: 0,
             bottom: 0,
-            child: _StickyBuyBar(product: p, onAdd: () => _addToCart(p)),
+            child: _StickyBuyBar(
+                product: p, currency: currency, onAdd: () => _addToCart(p)),
           ),
       ],
     );
@@ -673,9 +683,13 @@ class _CommentsMeta extends StatelessWidget {
 
 class _CartBox extends StatelessWidget {
   const _CartBox(
-      {required this.product, required this.onAdd, this.compact = false});
+      {required this.product,
+      required this.onAdd,
+      this.currency = '',
+      this.compact = false});
   final Product product;
   final VoidCallback onAdd;
+  final String currency;
   final bool compact;
 
   @override
@@ -713,33 +727,61 @@ class _CartBox extends StatelessWidget {
               style:
                   TextStyle(fontSize: 12, color: NegarColors.muted)),
           const SizedBox(height: 4),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                salePrice.isNotEmpty ? salePrice : '-',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  color: p.onSale ? NegarColors.sale : NegarColors.dark,
-                ),
-              ),
-              if (p.onSale && regPrice.isNotEmpty) ...[
-                const SizedBox(width: 8),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 3),
-                  child: Text(
-                    regPrice,
-                    style: const TextStyle(
-                      decoration: TextDecoration.lineThrough,
-                      color: Colors.grey,
-                      fontSize: 13,
-                    ),
+          Builder(builder: (context) {
+            final percent = p.onSale
+                ? negarDiscountPercent(regPrice, salePrice)
+                : null;
+            final showOld =
+                p.onSale && regPrice.isNotEmpty && regPrice != salePrice;
+            // Left-aligned in RTL (crossAxisAlignment.end), black main
+            // price with badge + faded old price above it.
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (percent != null || showOld)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (percent != null && percent > 0)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: NegarColors.sale,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text('٪$percent',
+                              style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white)),
+                        ),
+                      if (percent != null && percent > 0 && showOld)
+                        const SizedBox(width: 6),
+                      if (showOld)
+                        ThinStrikeText(
+                          regPrice,
+                          style: const TextStyle(
+                            color: Colors.grey,
+                            fontSize: 13,
+                          ),
+                        ),
+                    ],
+                  ),
+                if (percent != null || showOld) const SizedBox(height: 4),
+                Text(
+                  salePrice.isEmpty
+                      ? '-'
+                      : (currency.isEmpty ? salePrice : '$currency $salePrice'),
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.black,
                   ),
                 ),
               ],
-            ],
-          ),
+            );
+          }),
           const SizedBox(height: 6),
           Row(
             children: [
@@ -785,12 +827,12 @@ class _CartBox extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           SizedBox(
-            height: 48,
+            height: 54,
             width: double.infinity,
             child: StyledButton(
               label: p.inStock ? 'افزودن به سبد خرید' : 'ناموجود',
               icon: Icons.shopping_cart_outlined,
-              fontSize: 14,
+              fontSize: 15,
               onPressed: p.inStock ? onAdd : null,
             ),
           ),
@@ -1280,14 +1322,21 @@ class _RelatedSection extends ConsumerWidget {
 // ─── Sticky mobile buy bar (mirrors sticky .product-cart-box) ───────────────
 
 class _StickyBuyBar extends StatelessWidget {
-  const _StickyBuyBar({required this.product, required this.onAdd});
+  const _StickyBuyBar(
+      {required this.product, required this.onAdd, this.currency = ''});
   final Product product;
   final VoidCallback onAdd;
+  final String currency;
 
   @override
   Widget build(BuildContext context) {
-    final price =
-        product.salePrice.isNotEmpty ? product.salePrice : product.price;
+    final p = product;
+    final price = p.salePrice.isNotEmpty ? p.salePrice : p.price;
+    final regPrice = p.regularPrice;
+    final percent =
+        p.onSale ? negarDiscountPercent(regPrice, price) : null;
+    final showOld =
+        p.onSale && regPrice.isNotEmpty && regPrice != price;
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
@@ -1303,32 +1352,81 @@ class _StickyBuyBar extends StatelessWidget {
           12, 10, 12, 10 + MediaQuery.viewPaddingOf(context).bottom),
       child: Row(
         children: [
+          // Add-to-cart takes three quarters of the bottom bar (right in RTL).
           Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('قیمت:',
-                    style: TextStyle(
-                        fontSize: 11, color: NegarColors.muted)),
-                Text(price.isNotEmpty ? price : '-',
-                    style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: product.onSale
-                            ? NegarColors.sale
-                            : NegarColors.dark)),
-              ],
+            flex: 3,
+            child: SizedBox(
+              height: 52,
+              child: StyledButton(
+                label: 'افزودن به سبد خرید',
+                icon: Icons.shopping_cart_outlined,
+                fontSize: 15,
+                onPressed: onAdd,
+              ),
             ),
           ),
           const SizedBox(width: 12),
-          SizedBox(
-            height: 46,
-            child: StyledButton(
-              label: 'افزودن به سبد',
-              icon: Icons.shopping_cart_outlined,
-              fontSize: 13,
-              onPressed: onAdd,
+          // Price quarter on the left: black main price, with the discount
+          // badge and faded old price above it.
+          Expanded(
+            flex: 1,
+            child: Align(
+              alignment: Alignment.bottomLeft,
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Discount badge beside the old price (small gap),
+                    // above the main price.
+                    if (percent != null || showOld)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (percent != null && percent > 0)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: NegarColors.sale,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text('٪$percent',
+                                  style: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white)),
+                            ),
+                          if (percent != null && percent > 0 && showOld)
+                            const SizedBox(width: 6),
+                          if (showOld)
+                            Flexible(
+                              child: ThinStrikeText(
+                                regPrice,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    if (percent != null || showOld)
+                      const SizedBox(height: 3),
+                    Text(
+                        price.isEmpty
+                            ? '-'
+                            : (currency.isEmpty ? price : '$currency $price'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.black)),
+                  ],
+                ),
+              ),
             ),
           ),
         ],

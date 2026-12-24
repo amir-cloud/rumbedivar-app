@@ -1,3 +1,5 @@
+import 'product_colors.dart';
+
 /// Product / Category / Review DTOs per
 /// plugin class-wc-controller.php::format_product (Issue #2 Step 3).
 class Product {
@@ -39,6 +41,10 @@ class Product {
   final List<String> categoryNames;
   final List<Map<String, dynamic>> ribbons;
 
+  /// Resolved color swatches as hex strings ('#RRGGBB'), from the API
+  /// `colors` field or color attributes/variations.
+  final List<String> colors;
+
   const Product({
     required this.id,
     this.name = '',
@@ -74,6 +80,7 @@ class Product {
     this.videoUrl = '',
     this.categoryNames = const [],
     this.ribbons = const [],
+    this.colors = const [],
   });
 
   static List<String> _images(dynamic v) {
@@ -232,6 +239,7 @@ class Product {
                   .toList()
               : const []),
       ribbons: ribbonList(json['ribbons'] ?? json['badges']),
+      colors: productColorHexesOf(json),
     );
   }
 }

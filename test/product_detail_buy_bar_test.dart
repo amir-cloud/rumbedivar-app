@@ -1,0 +1,62 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rumbedivar/demo/demo_services.dart';
+import 'package:rumbedivar/providers/app_providers.dart';
+import 'package:rumbedivar/screens/product_detail_page.dart';
+import 'package:rumbedivar/widgets/button_styles/styled_button.dart';
+import 'package:rumbedivar/widgets/home_product_card.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  testWidgets('sticky buy bar: big add-to-cart (3/4) + price quarter',
+      (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authServiceProvider.overrideWithValue(DemoAuthService()),
+          catalogServiceProvider.overrideWithValue(DemoCatalogService()),
+          storeServiceProvider.overrideWithValue(DemoStoreService()),
+        ],
+        child: const MaterialApp(home: ProductDetailPage(id: 101)),
+      ),
+    );
+    // Demo product/reviews resolve after ~300ms delays.
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    // Add-to-cart buttons (in-page cart box + sticky bottom bar).
+    expect(find.text('افزودن به سبد خرید'), findsWidgets);
+
+    // The sticky bar's button (last StyledButton) spans most of the width.
+    final buttons = tester.widgetList<StyledButton>(
+      find.byType(StyledButton),
+    );
+    expect(buttons, isNotEmpty);
+    final stickyButtonSize = tester.getSize(find.byType(StyledButton).last);
+    expect(stickyButtonSize.width, greaterThan(400));
+
+    // Discount percent badge(s) are shown (gallery, cart box, sticky bar).
+    expect(find.text('٪24'), findsWidgets);
+
+    // In the sticky bar the badge sits beside the old price (same line).
+    final stickyBadgeTop = tester.getTopLeft(find.text('٪24').last).dy;
+    final stickyOldTop = tester.getTopLeft(find.text('۲۴۹٬۰۰۰').last).dy;
+    expect((stickyBadgeTop - stickyOldTop).abs(), lessThan(6));
+
+    // Old prices use the thin hairline strike.
+    expect(find.byType(ThinStrikeText), findsWidgets);
+
+    // Main price is extra bold and black, with the currency word beside it.
+    final price = tester.widget<Text>(find.text('تومان ۱۸۹٬۰۰۰').first);
+    expect(price.style!.fontWeight, FontWeight.w900);
+    expect(price.style!.color, Colors.black);
+  });
+}

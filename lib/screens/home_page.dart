@@ -1,15 +1,24 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../config/demo_config.dart';
+import '../models/landing.dart';
+import '../models/product.dart';
 import '../providers/app_providers.dart';
-import '../services/app_lock_service.dart';
-import '../widgets/demo_image.dart';
+import '../widgets/ad_banner.dart';
+import '../widgets/category_avatar_slider.dart';
+import '../widgets/home_section_slider.dart';
+import '../widgets/home_slider.dart';
+import '../widgets/search_hint.dart';
+import '../widgets/special_offers_slider.dart';
 import '../widgets/home_styles/home_content.dart';
 import '../widgets/home_styles/home_style.dart';
 import '../widgets/home_styles/home_style_homes.dart';
 import '../widgets/home_styles/home_style_switcher.dart';
+import '../widgets/input_styles/input_style.dart';
+import '../widgets/input_styles/styled_field.dart';
 
 /// Home / Landing (Issue #2 Step 2).
 /// Driven by GET /landing + GET /store + GET /config - no app change needed
@@ -22,31 +31,117 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
-  final _lock = AppLockService();
-  bool _noPreview = true;
+  final _homeSearch = TextEditingController();
 
   @override
-  void initState() {
-    super.initState();
-    _loadPrefs();
+  void dispose() {
+    _homeSearch.dispose();
+    super.dispose();
   }
 
-  Future<void> _loadPrefs() async {
-    final n = await _lock.isNoPreviewEnabled();
-    if (!mounted) return;
-    setState(() {
-      _noPreview = n;
-    });
+  void _submitHomeSearch() {
+    final q = _homeSearch.text.trim();
+    if (q.isEmpty) {
+      context.push('/search');
+    } else {
+      context.push('/search?q=${Uri.encodeQueryComponent(q)}');
+    }
+  }
+
+  Widget _homeSearchField(InputStyle style) {
+    final styled = style != InputStyle.current;
+    final clearButton = _homeSearch.text.isEmpty
+        ? null
+        : IconButton(
+            icon: const Icon(Icons.clear),
+            onPressed: () {
+              _homeSearch.clear();
+              setState(() {});
+            },
+          );
+    // No hintText here: the rich hint widget below carries the placeholder
+    // (hint + hintText cannot both be set).
+    final InputDecoration decoration = styled
+        ? StyledField.decoration(
+            style,
+            icon: Icons.search,
+            suffix: clearButton,
+          )
+        : InputDecoration(
+            prefixIcon: IconButton(
+              icon: const Icon(Icons.search),
+              onPressed: _submitHomeSearch,
+            ),
+            suffixIcon: clearButton,
+            border:
+                OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            isDense: true,
+          );
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: StyledField.wrap(
+        style,
+        TextField(
+          controller: _homeSearch,
+          textInputAction: TextInputAction.search,
+          style: styled ? StyledField.textStyle(style) : null,
+          cursorColor: styled ? StyledField.cursorColor(style) : null,
+          decoration: decoration.copyWith(
+            hint: Builder(
+              builder: (context) => buildSearchHint(context, decoration),
+            ),
+          ),
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) => _submitHomeSearch(),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openSlide(HomeSlide slide) => _openOuterLink(slide.target);
+
+  Future<void> _openOuterLink(String raw) async {
+    final target = resolveSlideLink(HomeSlide(url: raw));
+    switch (target.kind) {
+      case SlideLinkKind.none:
+        return;
+      case SlideLinkKind.internal:
+        context.push(target.value);
+        return;
+      case SlideLinkKind.external:
+        final uri = Uri.tryParse(target.value);
+        if (uri == null) return;
+        var opened = false;
+        try {
+          opened =
+              await launchUrl(uri, mode: LaunchMode.externalApplication);
+        } catch (_) {
+          opened = false;
+        }
+        if (!mounted || opened) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('لینک قابل باز شدن نیست',
+                textDirection: TextDirection.rtl),
+          ),
+        );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final me = ref.watch(meProvider);
     final boot = ref.watch(bootProvider);
+    final inputStyle = kDemoMode
+        ? ref.watch(inputStyleProvider)
+        : InputStyleX.fromName(boot.maybeWhen(
+            data: (b) => b.config.appearance.inputStyle,
+            orElse: () => null,
+          ));
     return RefreshIndicator(
       onRefresh: () async {
         ref.invalidate(bootProvider);
         ref.invalidate(meProvider);
+        ref.invalidate(saleProductsProvider);
         await ref.read(bootProvider.future);
       },
       child: SingleChildScrollView(
@@ -55,21 +150,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            me.when(
-              loading: () => const SizedBox.shrink(),
-              error: (_, __) => Text(
-                'خطا در بارگذاری حساب — برای تلاش مجدد بکشید',
-                textDirection: TextDirection.rtl,
-                style: TextStyle(
-                    fontSize: 12, color: Theme.of(context).colorScheme.error),
-              ),
-              data: (u) => Text(
-                'خوش آمدید ${u?.displayName ?? u?.username ?? ''}',
-                style:
-                    const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-                textDirection: TextDirection.rtl,
-              ),
-            ),
+            _homeSearchField(inputStyle),
             const SizedBox(height: 16),
             boot.when(
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -95,60 +176,107 @@ class _HomePageState extends ConsumerState<HomePage> {
                 final style = kDemoMode
                     ? ref.watch(homeStyleProvider)
                     : HomeStyleX.fromName(b.config.appearance.homeStyle);
-                if (style != HomeStyle.current) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (kDemoMode) ...[
-                        const HomeStyleSwitcher(),
-                        const SizedBox(height: 8),
-                        Consumer(builder: (context, ref, _) {
-                          final d = ref.watch(discountProvider(248000));
-                          return d.maybeWhen(
-                            data: (v) => (v == null || v.label.isEmpty)
-                                ? const SizedBox.shrink()
-                                : _discountPill(v.label),
-                            orElse: () => const SizedBox.shrink(),
-                          );
-                        }),
-                      ],
-                      AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 260),
-                        child: HomeStyleBody(
-                          key: ValueKey(style),
-                          content: HomeContent.fromLanding(b.landing),
-                          style: style,
-                        ),
-                      ),
+                final Widget body = style != HomeStyle.current
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (kDemoMode) ...[
+                            const HomeStyleSwitcher(),
+                            const SizedBox(height: 8),
+                            Consumer(builder: (context, ref, _) {
+                              final d = ref.watch(discountProvider(248000));
+                              return d.maybeWhen(
+                                data: (v) => (v == null || v.label.isEmpty)
+                                    ? const SizedBox.shrink()
+                                    : _discountPill(v.label),
+                                orElse: () => const SizedBox.shrink(),
+                              );
+                            }),
+                          ],
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 260),
+                            child: HomeStyleBody(
+                              key: ValueKey(style),
+                              content: HomeContent.fromLanding(b.landing),
+                              style: style,
+                            ),
+                          ),
+                        ],
+                      )
+                    : _landingBody(b.landing, b.store.currencySymbol);
+                final slides = b.landing.showSlider
+                    ? b.landing.sliderSlides
+                    : const <HomeSlide>[];
+                // Page-builder sections (WP order = page order).
+                final sections = b.landing.homeSections
+                    .where((s) =>
+                        s.enabled &&
+                        (s.isBanner
+                            ? s.hasImage
+                            : s.isCategories
+                                ? s.categories.isNotEmpty
+                                : s.hasProducts))
+                    .toList();
+                if (slides.isEmpty && sections.isEmpty) return body;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (slides.isNotEmpty) ...[
+                      HomeSlider(slides: slides, onTap: _openSlide),
+                      const SizedBox(height: 16),
                     ],
-                  );
-                }
-                return _landingBody(b.landing, b.store.currencySymbol);
-              },
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () => context.go('/checkout'),
-                icon: const Icon(Icons.lock_outline),
-                label: const Text('تسویه حساب محرمانه'),
-              ),
-            ),
-            const SizedBox(height: 12),
-            SwitchListTile(
-              title: const Text('اعلان بدون پیش‌نمایش',
-                  textDirection: TextDirection.rtl),
-              subtitle: Text('متن پیام بدون نام محصول',
-                  textDirection: TextDirection.rtl,
-                  style: TextStyle(
-                      fontSize: 11,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant)),
-              value: _noPreview,
-              onChanged: (v) async {
-                await _lock.setNoPreviewEnabled(v);
-                if (!mounted) return;
-                setState(() => _noPreview = v);
+                    for (final section in sections) ...[
+                      if (section.isBanner)
+                        AdBanner(
+                          image: section.image,
+                          onTap: section.hasLink
+                              ? () => _openOuterLink(section.target)
+                              : null,
+                        )
+                      else if (section.isCategories)
+                        CategoryAvatarSlider(
+                          title: section.title,
+                          categories: section.categories,
+                          layout: section.layout,
+                          onCategoryTap: (c) {
+                            final cid = c['id'];
+                            if (cid != null) {
+                              context.push(
+                                '/category/$cid',
+                                extra: '${c['name'] ?? section.title}',
+                              );
+                            }
+                          },
+                          onViewAll: () => context.go('/catalog'),
+                        )
+                      else
+                        HomeSectionSlider(
+                        title: section.title.isNotEmpty
+                            ? section.title
+                            : 'دسته‌بندی‌ها',
+                        products: section.products,
+                        currency: b.store.currencySymbol,
+                        cardHeight: section.cardHeight,
+                        onProductTap: (p) {
+                          final pid = p['id'];
+                          if (pid != null) context.push('/product/$pid');
+                        },
+                        onViewAll: () {
+                          if (section.categoryIds.length == 1) {
+                            context.push(
+                              '/category/${section.categoryIds.first}',
+                              extra: section.title,
+                            );
+                          } else {
+                            context.go('/catalog');
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                    body,
+                  ],
+                );
               },
             ),
           ],
@@ -156,6 +284,20 @@ class _HomePageState extends ConsumerState<HomePage> {
       ),
     );
   }
+
+  static Map<String, dynamic> _saleProductToMap(Product p) => {
+        'id': p.id,
+        'name': p.name,
+        'image': p.image,
+        'price': p.price,
+        'regular_price': p.regularPrice,
+        'sale_price': p.salePrice,
+        'on_sale': p.onSale,
+        'rating': p.rating,
+        'rating_count': p.ratingCount,
+        'short_description': p.shortDescription,
+        'colors': p.colors,
+      };
 
   Widget _discountPill(String label) {
     return Container(
@@ -173,46 +315,32 @@ class _HomePageState extends ConsumerState<HomePage> {
   Widget _landingBody(dynamic landing, String currency) {
     final featured = landing.featured as List;
     final categories = landing.categories as List;
+    final featuredMaps = featured
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList();
+    final discountedOffers =
+        featuredMaps.where(isDiscountedOffer).toList();
+    final featuredOffers =
+        discountedOffers.isNotEmpty ? discountedOffers : featuredMaps;
+    // Fallback: when the landing payload carries no featured products
+    // (demo seed, or no featured IDs configured in WP), load the
+    // discounted products from the catalog so the rail is never empty.
+    final saleAsync = landing.showFeatured && featuredOffers.isEmpty
+        ? ref.watch(saleProductsProvider)
+        : null;
+    final offerProducts = featuredOffers.isNotEmpty
+        ? featuredOffers
+        : saleAsync?.maybeWhen(
+                data: (items) => items.map(_saleProductToMap).toList(),
+                orElse: () => const <Map<String, dynamic>>[],
+              ) ??
+              const <Map<String, dynamic>>[];
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Hero - WP-driven
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(landing.heroTitle,
-                      style: const TextStyle(
-                          fontSize: 22, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 6),
-                  Text(landing.heroSubtitle,
-                      style: TextStyle(
-                          color:
-                              Theme.of(context).colorScheme.onSurfaceVariant)),
-                  if ((landing.heroImage as String).isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 160,
-                      width: double.infinity,
-                      child: DemoImage(
-                        url: landing.heroImage as String,
-                        borderRadius: 12,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  ElevatedButton(
-                    onPressed: () => context.go('/catalog'),
-                    child: Text(landing.ctaText as String),
-                  ),
-                ],
-              ),
-            ),
-          ),
           // App-discount banner helper
           Consumer(builder: (context, ref, _) {
             final d = ref.watch(discountProvider(248000));
@@ -258,62 +386,19 @@ class _HomePageState extends ConsumerState<HomePage> {
           ],
           if (landing.showFeatured) ...[
             const SizedBox(height: 16),
-            const Text('پیشنهاد ویژه',
-                style: TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
-            if (featured.isEmpty)
-              Text('محصولی برای نمایش نیست',
-                  style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant))
-            else
-              SizedBox(
-                height: 180,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: featured.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 12),
-                  itemBuilder: (_, i) {
-                    final p = featured[i] as Map;
-                    final img = (p['image'] ?? p['images'])?.toString() ?? '';
-                    final pid = p['id'];
-                    return SizedBox(
-                      width: 140,
-                      child: InkWell(
-                        onTap: pid != null
-                            ? () => context.push('/product/$pid')
-                            : null,
-                        child: Card(
-                          clipBehavior: Clip.antiAlias,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(
-                                child: img.isNotEmpty
-                                    ? DemoImage(url: img, borderRadius: 0)
-                                    : const Icon(Icons.image),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.all(8),
-                                child: Text('${p['name'] ?? ''}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
+            SpecialOffersSlider(
+              products: offerProducts,
+              currency: currency,
+              onViewAll: () => context.push(
+                '/search?on_sale=1',
+                extra: 'تخفیفات ویژه',
               ),
-          ],
-          if (landing.showBestsellers)
-            Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: Text('پرفروش‌ترین‌ها (به‌زودی)',
-                  style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              onProductTap: (p) {
+                final pid = p['id'];
+                if (pid != null) context.push('/product/$pid');
+              },
             ),
+          ],
           if (landing.showNewArrivals)
             Padding(
               padding: const EdgeInsets.only(top: 8),

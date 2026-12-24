@@ -147,7 +147,11 @@ GoRouter createRouter(AuthState authState, {String initialLocation = '/splash'})
             path: '/search',
             pageBuilder: (context, state) => directionalSlidePage(
               state: state,
-              child: const SearchPage(),
+              child: SearchPage(
+                initialQuery: state.uri.queryParameters['q'],
+                initialOnSale:
+                    state.uri.queryParameters['on_sale'] == '1',
+              ),
             ),
           ),
           GoRoute(
