@@ -27,6 +27,8 @@ const Customer demoCustomer = Customer(
   firstName: 'کاربر',
   lastName: 'نمایشی',
   phone: '09120000000',
+  nationalCode: '0012345678',
+  birthDate: '1370/01/01',
 );
 
 const StoreInfo demoStore = StoreInfo(
@@ -222,6 +224,12 @@ final List<Product> demoProducts = [
     sku: 'ALOE-101', brand: 'آلوئه‌لند', subtitle: 'مناسب پوست خشک و حساس',
     intro: 'کرم مرطوب‌کننده آلوئه‌ورا با عصاره طبیعی آلوئه‌ورا، رطوبت پوست را حفظ کرده و خشکی آن را کاهش می‌دهد. (نمایشی)',
     usage: 'مقدار کمی از کرم را صبح و شب روی پوست تمیز صورت و گردن بمالید و به‌آرامی ماساژ دهید. (نمایشی)',
+    services: [
+      ProductService(
+          title: 'نصب و راه‌اندازی رایگان',
+          description: 'تکنسین در محل حاضر شده و محصول را راه‌اندازی می‌کند.'),
+      ProductService(title: 'گارانتی ۱۸ ماهه', description: 'پوشش کامل قطعات و خدمات پس از فروش.'),
+    ],
     vendorName: 'فروشگاه نمونه', vendorUrl: '#', salesCount: 132,
     shippingTime: '۳ روز کاری', clubPoints: 15,
     categoryNames: ['مراقبت شخصی'],
@@ -365,6 +373,69 @@ final List<Product> demoProducts = [
     description: 'ژل شستشوی ملایم مناسب پوست حساس. (داده نمایشی)',
     shortDescription: 'ژل شستشو — نسخه نمایشی',
     categoryIds: [1], relatedIds: [101, 108],
+  ),
+  const Product(
+    id: 999, name: 'کرم ضدآفتاب رنگی', slug: 'tinted-sunscreen',
+    type: 'variable', price: '۲۵۰٬۰۰۰', regularPrice: '۲۵۰٬۰۰۰',
+    rating: 4.6, ratingCount: 41,
+    inStock: true, stockQuantity: 6, stockStatus: 'instock',
+    gallery: [kDemoAssetImage], image: kDemoAssetImage,
+    images: [kDemoAssetImage],
+    description: 'ضدآفتاب رنگی با پوشش طبیعی و SPF پنجاه. (داده نمایشی)',
+    shortDescription: 'ضدآفتاب رنگی — نسخه نمایشی',
+    categoryIds: [1], relatedIds: [101],
+    sku: 'SUN-999',
+    categoryNames: ['مراقبت شخصی'],
+    colors: ['#D32F2F', '#1976D2'],
+    attributes: {
+      'attribute_pa_color': {
+        'name': 'رنگ',
+        'options': ['red', 'blue'],
+        'visible': true,
+        'variation': true,
+      },
+      'attribute_pa_size': {
+        'name': 'حجم',
+        'options': ['30ml', '50ml'],
+        'visible': true,
+        'variation': true,
+      },
+    },
+    variations: [
+      {
+        'id': 9001,
+        'price': '۲۵۰٬۰۰۰',
+        'regular_price': '۲۵۰٬۰۰۰',
+        'sale_price': '',
+        'stock_status': 'instock',
+        'stock_quantity': 5,
+        'attributes': {'attribute_pa_color': 'red', 'attribute_pa_size': '30ml'},
+        'image': '',
+        'gallery': <String>[],
+      },
+      {
+        'id': 9002,
+        'price': '۳۵۰٬۰۰۰',
+        'regular_price': '۳۵۰٬۰۰۰',
+        'sale_price': '',
+        'stock_status': 'instock',
+        'stock_quantity': 1,
+        'attributes': {'attribute_pa_color': 'blue', 'attribute_pa_size': '50ml'},
+        'image': '',
+        'gallery': <String>[],
+      },
+      {
+        'id': 9003,
+        'price': '۲۹۰٬۰۰۰',
+        'regular_price': '۳۹۰٬۰۰۰',
+        'sale_price': '۲۹۰٬۰۰۰',
+        'stock_status': 'outofstock',
+        'stock_quantity': 0,
+        'attributes': {'attribute_pa_color': 'red', 'attribute_pa_size': '50ml'},
+        'image': '',
+        'gallery': <String>[],
+      },
+    ],
   ),
 ];
 

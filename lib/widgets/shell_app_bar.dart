@@ -53,7 +53,17 @@ class ShellAppBar extends ConsumerWidget implements PreferredSizeWidget {
           title: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('روم به دیوار'),
+              ClipOval(
+                child: SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: Image.asset(
+                    'assets/images/logo.png',
+                    fit: BoxFit.cover,
+                    semanticLabel: 'روم به دیوار',
+                  ),
+                ),
+              ),
               if (kDemoMode) ...[
                 const SizedBox(width: 8),
                 const DemoBanner(),
@@ -129,6 +139,45 @@ class ShellAppBar extends ConsumerWidget implements PreferredSizeWidget {
                 ),
               ),
           ],
+        );
+      case '/profile/info':
+      case '/profile/addresses':
+      case '/profile/reviews-qa':
+        return AppBar(
+          leading: IconButton(
+            tooltip: 'بازگشت',
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/profile');
+              }
+            },
+          ),
+          title: Text(loc == '/profile/info'
+              ? 'اطلاعات حساب کاربری'
+              : loc == '/profile/addresses'
+                  ? 'آدرس‌ها'
+                  : 'دیدگاه‌ها و پرسش و پاسخ'),
+        );
+      case '/favorites':
+        final favTitle = ref.watch(bootProvider).maybeWhen(
+            data: (b) => b.config.favorites.displayTitle,
+            orElse: () => 'محصولات مورد علاقه');
+        return AppBar(
+          leading: IconButton(
+            tooltip: 'بازگشت',
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/profile');
+              }
+            },
+          ),
+          title: Text(favTitle),
         );
       case '/profile':
         return AppBar(

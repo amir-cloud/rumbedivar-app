@@ -2,6 +2,23 @@ import 'product_colors.dart';
 
 /// Product / Category / Review DTOs per
 /// plugin class-wc-controller.php::format_product (Issue #2 Step 3).
+/// One optional extra service attached to a product (WP product meta).
+class ProductService {
+  final String title;
+  final String description;
+  const ProductService({this.title = '', this.description = ''});
+
+  factory ProductService.fromJson(dynamic v) {
+    if (v is Map) {
+      return ProductService(
+        title: (v['title'] ?? v['name'] ?? '').toString().trim(),
+        description: (v['description'] ?? v['desc'] ?? '').toString().trim(),
+      );
+    }
+    return ProductService(title: '$v'.trim());
+  }
+}
+
 class Product {
   final int id;
   final String name;
@@ -35,6 +52,7 @@ class Product {
   /// Product introduction + how-to-use text (WP product meta, optional).
   final String intro;
   final String usage;
+  final List<ProductService> services;
   final String vendorName;
   final String vendorUrl;
   final int salesCount;
@@ -77,6 +95,7 @@ class Product {
     this.subtitle = '',
     this.intro = '',
     this.usage = '',
+    this.services = const [],
     this.vendorName = '',
     this.vendorUrl = '',
     this.salesCount = 0,
@@ -213,6 +232,12 @@ class Product {
               json['_rumbedivar_usage'] ??
               '')
           .toString(),
+      services: json['services'] is List
+          ? (json['services'] as List)
+              .map(ProductService.fromJson)
+              .where((s) => s.title.isNotEmpty)
+              .toList()
+          : const [],
       vendorName: (vendorMap?['name'] ??
               vendorMap?['store_name'] ??
               json['vendor_name'] ??

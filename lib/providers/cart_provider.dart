@@ -89,7 +89,10 @@ class CartNotifier extends StateNotifier<CartState> {
   }
 
   Future<void> add(Product p,
-      {int qty = 1, int variationId = 0, Map<String, dynamic>? variation}) async {
+      {int qty = 1,
+      int variationId = 0,
+      Map<String, dynamic>? variation,
+      String? priceRaw}) async {
     final q = _clamp(qty);
     final idx = state.items.indexWhere((e) =>
         e.productId == p.id && e.variationId == variationId);
@@ -103,7 +106,10 @@ class CartNotifier extends StateNotifier<CartState> {
           items: [
             ...state.items,
             CartItem.fromProduct(p,
-                qty: q, variationId: variationId, variation: variation)
+                qty: q,
+                variationId: variationId,
+                variation: variation,
+                priceRaw: priceRaw)
           ],
           loaded: true);
     }

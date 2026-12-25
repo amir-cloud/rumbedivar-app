@@ -70,6 +70,22 @@ void main() {
     final bare = Product.fromJson(const {'id': 10, 'name': 'x'});
     expect(bare.intro, isEmpty);
     expect(bare.usage, isEmpty);
+    expect(bare.services, isEmpty);
+
+    final withServices = Product.fromJson(const {
+      'id': 11,
+      'name': 'y',
+      'services': [
+        {'title': 'نصب رایگان', 'description': 'در محل'},
+        'گارانتی',
+        {'title': '   '},
+      ],
+    });
+    expect(withServices.services, hasLength(2));
+    expect(withServices.services[0].title, 'نصب رایگان');
+    expect(withServices.services[0].description, 'در محل');
+    expect(withServices.services[1].title, 'گارانتی');
+    expect(withServices.services[1].description, isEmpty);
   });
 
   test('TermsConfig parses defaults, overrides, and empty items', () {
@@ -143,6 +159,11 @@ void main() {
     expect(find.textContaining('هنگام تحویل کالا به پیک'), findsOneWidget);
     expect(find.text('کارت به کارت (نمایشی)'), findsOneWidget);
     expect(find.textContaining('کارت به کارت واریز'), findsOneWidget);
+    // Product services section (above payment methods).
+    expect(find.text('خدمات کالا'), findsOneWidget);
+    expect(find.text('نصب و راه‌اندازی رایگان'), findsOneWidget);
+    expect(find.textContaining('تکنسین در محل'), findsOneWidget);
+    expect(find.text('گارانتی ۱۸ ماهه'), findsOneWidget);
     // Terms & conditions section below payment methods.
     await tester.scrollUntilVisible(
       find.text('شرایط و قوانین'),

@@ -4,18 +4,46 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rumbedivar/demo/demo_services.dart';
 import 'package:rumbedivar/providers/app_providers.dart';
+import 'package:rumbedivar/providers/cart_provider.dart';
 import 'package:rumbedivar/models/order.dart';
+import 'package:rumbedivar/models/product.dart';
+import 'package:rumbedivar/models/store_config.dart';
+import 'package:rumbedivar/screens/favorites_page.dart';
 import 'package:rumbedivar/screens/product_detail_page.dart';
 import 'package:rumbedivar/theme/negarshop_theme.dart';
 import 'package:rumbedivar/widgets/button_styles/styled_button.dart';
 import 'package:rumbedivar/widgets/home_product_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+Future<void> _pumpFavoritesPage(WidgetTester tester, Set<int> ids) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        catalogServiceProvider.overrideWithValue(DemoCatalogService()),
+        storeServiceProvider.overrideWithValue(DemoStoreService()),
+        favoritesProvider
+            .overrideWith((ref) => FavoritesNotifier.withIds(ids)),
+      ],
+      child: const MaterialApp(home: FavoritesPage()),
+    ),
+  );
+  for (var i = 0; i < 20; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
+    try {
+      final loader = FontLoader('IRANSans')
+        ..addFont(rootBundle.load('assets/fonts/IRANSans-Regular.ttf'))
+        ..addFont(rootBundle.load('assets/fonts/IRANSans-Medium.ttf'))
+        ..addFont(rootBundle.load('assets/fonts/IRANSans-Bold.ttf'));
+      await loader.load();
+    } catch (_) {}
     // Cart persists to secure storage; without a handler the write
     // (and therefore _addToCart) never completes in tests.
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -23,6 +51,18 @@ void main() {
       const MethodChannel('plugins.it_nomads.com/flutter_secure_storage'),
       (call) async => null,
     );
+  });
+
+  test('FavoritesConfig parses defaults and overrides', () {
+    final missing = FavoritesConfig.fromJson(const {});
+    expect(missing.enabled, isTrue);
+    expect(missing.title, 'محصولات مورد علاقه');
+
+    final off = FavoritesConfig.fromJson(const {
+      'favorites': {'enabled': 0, 'title': 'علاقه‌مندی‌های من'},
+    });
+    expect(off.enabled, isFalse);
+    expect(off.displayTitle, 'علاقه‌مندی‌های من');
   });
 
   test('PaymentGateway.fromJson parses description (tags stripped)', () {
@@ -54,8 +94,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
-    // Add-to-cart buttons (in-page cart box + sticky bottom bar).
-    expect(find.text('افزودن به سبد خرید'), findsWidgets);
+    // Only the sticky bottom-bar add-to-cart button exists (the
+    // in-page cart box has no button anymore).
+    expect(find.text('افزودن به سبد خرید'), findsOneWidget);
 
     // The sticky bar's button (last StyledButton) spans most of the width.
     final buttons = tester.widgetList<StyledButton>(
@@ -137,4 +178,198 @@ void main() {
     // Let the toast timer expire so nothing leaks at teardown.
     await tester.pump(const Duration(seconds: 4));
   });
+
+  testWidgets('low stock warns above add button; price only in sticky bar',
+      (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authServiceProvider.overrideWithValue(DemoAuthService()),
+          catalogServiceProvider.overrideWithValue(_LowStockCatalogService()),
+          storeServiceProvider.overrideWithValue(DemoStoreService()),
+        ],
+        child: const MaterialApp(home: ProductDetailPage(id: 5)),
+      ),
+    );
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    await tester.scrollUntilVisible(
+      find.text('فقط ۱ عدد باقی مانده است'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    // Scroll a bit more so the warning clears the sticky bottom bar.
+    await tester.drag(find.byType(ListView).first, const Offset(0, -200));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('فقط ۱ عدد باقی مانده است'), findsOneWidget);
+    // No price block in the cart box anymore.
+    expect(find.text('قیمت:'), findsNothing);
+    // Price remains only in the sticky bottom bar.
+    expect(find.text('تومان 1000'), findsOneWidget);
+    // Add-to-cart exists only in the sticky bottom bar.
+    expect(find.text('افزودن به سبد خرید'), findsOneWidget);
+    // Warning sits above the in-page add-to-cart button.
+    final warnBottom =
+        tester.getBottomLeft(find.text('فقط ۱ عدد باقی مانده است')).dy;
+    final addTop =
+        tester.getTopLeft(find.text('افزودن به سبد خرید').first).dy;
+    expect(warnBottom, lessThan(addTop));
+  });
+
+  testWidgets('heart on product page toggles favorite persisted state',
+      (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authServiceProvider.overrideWithValue(DemoAuthService()),
+          catalogServiceProvider.overrideWithValue(DemoCatalogService()),
+          storeServiceProvider.overrideWithValue(DemoStoreService()),
+        ],
+        child: const MaterialApp(home: ProductDetailPage(id: 101)),
+      ),
+    );
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    final container = ProviderScope.containerOf(
+        tester.element(find.byIcon(Icons.favorite_border)));
+    expect(container.read(favoritesProvider), isNot(contains(101)));
+
+    await tester.tap(find.byIcon(Icons.favorite_border));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byIcon(Icons.favorite), findsOneWidget);
+    expect(container.read(favoritesProvider), contains(101));
+
+    await tester.tap(find.byIcon(Icons.favorite));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+    expect(container.read(favoritesProvider), isNot(contains(101)));
+  });
+
+  testWidgets('favorites page lists products and removes on heart tap',
+      (tester) async {
+    await _pumpFavoritesPage(tester, {101, 102});
+
+    expect(find.text('کرم مرطوب‌کننده آلوئه‌ورا'), findsOneWidget);
+    expect(find.text('شامپو بدن لاکچری'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('حذف از علاقه‌مندی‌ها').first);
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('کرم مرطوب‌کننده آلوئه‌ورا'), findsNothing);
+    expect(find.text('شامپو بدن لاکچری'), findsOneWidget);
+  });
+
+  testWidgets('favorites page shows empty state with no favorites',
+      (tester) async {
+    await _pumpFavoritesPage(tester, const {});
+
+    expect(
+        find.text('هنوز محصولی به علاقه‌مندی‌ها اضافه نکرده‌اید'),
+        findsOneWidget);
+  });
+
+  testWidgets('variable product: pick color+size updates price/stock/cart',
+      (tester) async {
+    tester.view.devicePixelRatio = 2.0;
+    tester.view.physicalSize = const Size(780, 1688);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authServiceProvider.overrideWithValue(DemoAuthService()),
+          catalogServiceProvider.overrideWithValue(DemoCatalogService()),
+          storeServiceProvider.overrideWithValue(DemoStoreService()),
+        ],
+        child: const MaterialApp(home: ProductDetailPage(id: 999)),
+      ),
+    );
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    await tester.scrollUntilVisible(
+      find.text('رنگ‌بندی و ویژگی‌ها'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('رنگ'), findsOneWidget);
+    expect(find.text('حجم'), findsOneWidget);
+    expect(find.text('30ml'), findsOneWidget);
+    expect(find.text('50ml'), findsOneWidget);
+    final blueSwatch = find.byWidgetPredicate(
+      (w) =>
+          w is Container &&
+          w.decoration is BoxDecoration &&
+          (w.decoration! as BoxDecoration).shape == BoxShape.circle &&
+          (w.decoration! as BoxDecoration).color == const Color(0xFF1976D2),
+    );
+    expect(blueSwatch, findsOneWidget);
+
+    // Select blue + 50ml (variation 9002: price 350k, stock 1).
+    await tester.scrollUntilVisible(
+      blueSwatch,
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(blueSwatch);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.scrollUntilVisible(
+      find.text('50ml'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('50ml'));
+    for (var i = 0; i < 15; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    // Sticky bar now shows the selected variation's price.
+    expect(find.text('تومان ۳۵۰٬۰۰۰'), findsOneWidget);
+    // Low-stock warning for this variation (stock = 1).
+    await tester.scrollUntilVisible(
+      find.text('فقط ۱ عدد باقی مانده است'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('فقط ۱ عدد باقی مانده است'), findsOneWidget);
+
+    // Adding uses the selected variation id.
+    final container = ProviderScope.containerOf(
+        tester.element(find.text('افزودن به سبد خرید')));
+    await tester.tap(find.text('افزودن به سبد خرید'));
+    for (var i = 0; i < 15; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final items = container.read(cartProvider).items;
+    expect(items, hasLength(1));
+    expect(items.single.variationId, 9002);
+    expect(items.single.quantity, 1);
+
+    await tester.pump(const Duration(seconds: 4));
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class _LowStockCatalogService extends DemoCatalogService {
+  @override
+  Future<Product?> getProduct(int id) async => const Product(
+        id: 5,
+        name: 'کالای کم‌موجود',
+        price: '1000',
+        salePrice: '1000',
+        inStock: true,
+        stockQuantity: 1,
+        stockStatus: 'instock',
+      );
 }

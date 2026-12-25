@@ -11,7 +11,10 @@ import 'core/page_transitions.dart';
 import 'core/router_support.dart';
 import 'demo/demo_services.dart';
 import 'providers/app_providers.dart';
+import 'screens/account_info_page.dart';
+import 'screens/addresses_page.dart';
 import 'screens/blog_post_page.dart';
+import 'screens/favorites_page.dart';
 import 'screens/cart_page.dart';
 import 'screens/catalog_page.dart';
 import 'screens/category_products_page.dart';
@@ -25,6 +28,7 @@ import 'screens/orders_page.dart';
 import 'screens/otp_login_page.dart';
 import 'screens/product_detail_page.dart';
 import 'screens/profile_page.dart';
+import 'screens/reviews_qa_page.dart';
 import 'screens/register_page.dart';
 import 'screens/search_page.dart';
 import 'screens/splash_page.dart';
@@ -186,6 +190,34 @@ GoRouter createRouter(AuthState authState, {String initialLocation = '/splash'})
             pageBuilder: (context, state) => directionalSlidePage(
               state: state,
               child: const ProfilePage(),
+            ),
+          ),
+          GoRoute(
+            path: '/profile/info',
+            pageBuilder: (context, state) => directionalSlidePage(
+              state: state,
+              child: const AccountInfoPage(),
+            ),
+          ),
+          GoRoute(
+            path: '/profile/addresses',
+            pageBuilder: (context, state) => directionalSlidePage(
+              state: state,
+              child: const AddressesPage(),
+            ),
+          ),
+          GoRoute(
+            path: '/profile/reviews-qa',
+            pageBuilder: (context, state) => directionalSlidePage(
+              state: state,
+              child: const ReviewsQaPage(),
+            ),
+          ),
+          GoRoute(
+            path: '/favorites',
+            pageBuilder: (context, state) => directionalSlidePage(
+              state: state,
+              child: const FavoritesPage(),
             ),
           ),
           GoRoute(

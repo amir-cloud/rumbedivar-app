@@ -90,7 +90,8 @@ class _HomePageState extends ConsumerState<HomePage> {
           cursorColor: styled ? StyledField.cursorColor(style) : null,
           decoration: decoration.copyWith(
             hint: Builder(
-              builder: (context) => buildSearchHint(context, decoration),
+              builder: (context) => buildSearchHint(context, decoration,
+                  highlightBrand: false),
             ),
           ),
           onChanged: (_) => setState(() {}),
@@ -139,34 +140,55 @@ class _HomePageState extends ConsumerState<HomePage> {
             data: (b) => b.config.appearance.inputStyle,
             orElse: () => null,
           ));
-    return RefreshIndicator(
-      onRefresh: () async {
-        ref.invalidate(bootProvider);
-        ref.invalidate(meProvider);
-        ref.invalidate(saleProductsProvider);
-        ref.invalidate(notificationsProvider);
-        ref.invalidate(blogPostsProvider);
-        await ref.read(bootProvider.future);
-      },
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(child: _homeSearchField(inputStyle)),
-                const SizedBox(width: 8),
-                NotificationsBell(
-                  borderColor: StyledField.borderColor(
-                    inputStyle,
-                    Theme.of(context).colorScheme,
-                  ),
-                ),
-              ],
+    // Sticky header: search + notifications stay pinned while the
+    // body below scrolls.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            // Gap below the search box so scrolled content does not
+            // stick flush against it.
+            border: Border(
+              bottom: BorderSide(
+                color: Theme.of(context)
+                    .colorScheme
+                    .outlineVariant
+                    .withValues(alpha: 0.6),
+              ),
             ),
-            const SizedBox(height: 16),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+          child: Row(
+            children: [
+              Expanded(child: _homeSearchField(inputStyle)),
+              const SizedBox(width: 8),
+              NotificationsBell(
+                borderColor: StyledField.borderColor(
+                  inputStyle,
+                  Theme.of(context).colorScheme,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: () async {
+              ref.invalidate(bootProvider);
+              ref.invalidate(meProvider);
+              ref.invalidate(saleProductsProvider);
+              ref.invalidate(notificationsProvider);
+              ref.invalidate(blogPostsProvider);
+              await ref.read(bootProvider.future);
+            },
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
             boot.when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (_, __) => Center(
@@ -307,9 +329,12 @@ class _HomePageState extends ConsumerState<HomePage> {
                 );
               },
             ),
-          ],
+                ],
+              ),
+            ),
+          ),
         ),
-      ),
+      ],
     );
   }
 

@@ -29,10 +29,14 @@ class CartItem {
   }
 
   factory CartItem.fromProduct(Product p,
-      {int qty = 1, int variationId = 0, Map<String, dynamic>? variation}) {
-    final raw = p.salePrice.isNotEmpty
-        ? p.salePrice
-        : (p.price.isNotEmpty ? p.price : p.regularPrice);
+      {int qty = 1,
+      int variationId = 0,
+      Map<String, dynamic>? variation,
+      String? priceRaw}) {
+    final raw = priceRaw ??
+        (p.salePrice.isNotEmpty
+            ? p.salePrice
+            : (p.price.isNotEmpty ? p.price : p.regularPrice));
     return CartItem(
       productId: p.id,
       variationId: variationId,

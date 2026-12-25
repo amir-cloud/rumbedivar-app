@@ -2,19 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../config/demo_config.dart';
 import '../core/app_error.dart';
 import '../core/router_support.dart';
-import '../models/customer.dart';
+import '../models/store_config.dart';
 import '../providers/app_providers.dart';
 import '../providers/cart_provider.dart';
-import '../widgets/button_styles/button_style_switcher.dart';
-import '../widgets/button_styles/styled_button.dart';
-import '../widgets/input_styles/input_style.dart';
-import '../widgets/input_styles/input_style_switcher.dart';
-import '../widgets/input_styles/styled_field.dart';
 
-/// Profile: GET/PUT /customer (Issue #2 Step 6).
+/// Profile menu: account info, addresses, reviews & Q&A, orders,
+/// favorites, and account deletion. Details live on their own pages.
 class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key});
 
@@ -23,62 +18,8 @@ class ProfilePage extends ConsumerStatefulWidget {
 }
 
 class _ProfilePageState extends ConsumerState<ProfilePage> {
-  final _form = GlobalKey<FormState>();
-  final _first = TextEditingController();
-  final _last = TextEditingController();
-  final _email = TextEditingController();
-  final _phone = TextEditingController();
-  bool _init = false;
   bool _saving = false;
   String? _msg;
-
-  @override
-  void dispose() {
-    _first.dispose();
-    _last.dispose();
-    _email.dispose();
-    _phone.dispose();
-    super.dispose();
-  }
-
-  void _fill(Customer c) {
-    if (_init) return;
-    _init = true;
-    _first.text = c.firstName;
-    _last.text = c.lastName;
-    _email.text = c.email;
-    _phone.text = c.phone;
-  }
-
-  Future<void> _save(int id, String username) async {
-    if (!_form.currentState!.validate()) return;
-    setState(() {
-      _saving = true;
-      _msg = null;
-    });
-    try {
-      final updated = await ref.read(customerServiceProvider).updateCustomer(Customer(
-            id: id,
-            username: username,
-            firstName: _first.text.trim(),
-            lastName: _last.text.trim(),
-            email: _email.text.trim(),
-            phone: _phone.text.trim(),
-          ));
-      ref.invalidate(customerProvider);
-      ref.invalidate(meProvider);
-      if (!mounted) return;
-      setState(() => _msg = updated != null ? 'ذخیره شد' : 'پاسخی از سرور نیامد');
-    } on AppError catch (e) {
-      if (!mounted) return;
-      setState(() => _msg = e.message);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _msg = 'خطا در ذخیره');
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
 
   Future<void> _deleteAccount() async {
     final confirm = await showDialog<bool>(
@@ -127,9 +68,27 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     context.go('/login');
   }
 
+  Widget _menuTile(
+      {required IconData icon,
+      required String title,
+      required VoidCallback onTap}) {
+    return Card(
+      child: ListTile(
+        leading: Icon(icon),
+        title: Text(title),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onTap,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final customer = ref.watch(customerProvider);
+    final favoritesCfg = ref.watch(bootProvider).maybeWhen(
+        data: (b) => b.config.favorites,
+        orElse: () => const FavoritesConfig());
+    final favoritesCount = ref.watch(favoritesProvider).length;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: customer.when(
@@ -149,129 +108,62 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         ),
         data: (c) {
           if (c == null) return const Center(child: Text('پروفایل یافت نشد'));
-          _fill(c);
           final scheme = Theme.of(context).colorScheme;
-          return Form(
-            key: _form,
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Text('نام کاربری: ${c.username}',
-                    style: TextStyle(color: scheme.onSurfaceVariant)),
-                if (kDemoMode) ...[
-                  const SizedBox(height: 8),
-                  const InputStyleSwitcher(),
-                  const SizedBox(height: 8),
-                  const AppButtonStyleSwitcher(),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: StyledButton(
-                      label: 'پیش‌نمایش زنده دکمه',
-                      icon: Icons.play_arrow_rounded,
-                      fontSize: 15,
-                      onPressed: () {
-                        ScaffoldMessenger.of(context)
-                          ..hideCurrentSnackBar()
-                          ..showSnackBar(
-                            const SnackBar(
-                                content: Text('این پیش‌نمایش استایل دکمه است')),
-                          );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                ],
-                const SizedBox(height: 12),
-                _field(_first, 'نام'),
-                _field(_last, 'نام خانوادگی'),
-                _field(_email, 'ایمیل',
-                    keyboard: TextInputType.emailAddress,
-                    validator: (v) {
-                      if (v == null || v.trim().isEmpty) return 'الزامی';
-                      if (!v.contains('@')) return 'ایمیل معتبر وارد کنید';
-                      return null;
-                    }),
-                _field(_phone, 'موبایل',
-                    keyboard: TextInputType.phone,
-                    validator: (v) {
-                      if (v == null || v.trim().isEmpty) return 'الزامی';
-                      final t = v.trim().replaceAll(RegExp(r'[\s\-()]'), '');
-                      if (RegExp(r'^09\d{9}$').hasMatch(t)) return null;
-                      if (RegExp(r'^\+?[1-9]\d{6,14}$').hasMatch(t)) {
-                        return null;
-                      }
-                      return 'موبایل معتبر وارد کنید (09... یا +...)';
-                    }),
-                if (_msg != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(
-                      _msg!,
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text('نام کاربری: ${c.username}',
+                  style: TextStyle(color: scheme.onSurfaceVariant)),
+              if (_msg != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(_msg!,
                       style: TextStyle(
-                        color: _msg == 'ذخیره شد'
-                            ? Colors.green.shade700
-                            : scheme.error,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-              SizedBox(
-                height: 48,
-                child: StyledButton(
-                  label: _saving ? 'در حال ذخیره...' : 'ذخیره',
-                  fontSize: 14,
-                  loading: _saving,
-                  onPressed:
-                      _saving ? null : () => _save(c.id, c.username),
+                          color: scheme.error,
+                          fontWeight: FontWeight.w500)),
                 ),
+              const SizedBox(height: 16),
+              _menuTile(
+                icon: Icons.person_outline,
+                title: 'اطلاعات حساب کاربری',
+                onTap: () => context.push('/profile/info'),
               ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: () => context.go('/orders'),
-                  icon: const Icon(Icons.receipt_long),
-                  label: const Text('سفارش‌های من'),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: _saving ? null : _deleteAccount,
-                  icon: Icon(Icons.delete_forever, color: scheme.error),
-                  label: Text('حذف حساب و داده‌ها',
-                      style: TextStyle(color: scheme.error)),
+              const SizedBox(height: 8),
+              _menuTile(
+                icon: Icons.location_on_outlined,
+                title: 'آدرس‌ها',
+                onTap: () => context.push('/profile/addresses'),
+              ),
+              const SizedBox(height: 8),
+              _menuTile(
+                icon: Icons.rate_review_outlined,
+                title: 'دیدگاه‌ها و پرسش و پاسخ',
+                onTap: () => context.push('/profile/reviews-qa'),
+              ),
+              const SizedBox(height: 8),
+              _menuTile(
+                icon: Icons.receipt_long,
+                title: 'سفارش‌های من',
+                onTap: () => context.go('/orders'),
+              ),
+              if (favoritesCfg.enabled) ...[
+                const SizedBox(height: 8),
+                _menuTile(
+                  icon: Icons.favorite_border,
+                  title: '${favoritesCfg.displayTitle} ($favoritesCount)',
+                  onTap: () => context.push('/favorites'),
                 ),
               ],
-            ),
+              const SizedBox(height: 24),
+              OutlinedButton.icon(
+                onPressed: _saving ? null : _deleteAccount,
+                icon: Icon(Icons.delete_forever, color: scheme.error),
+                label: Text('حذف حساب و داده‌ها',
+                    style: TextStyle(color: scheme.error)),
+              ),
+            ],
           );
         },
-      ),
-    );
-  }
-
-  Widget _field(TextEditingController c, String label,
-      {TextInputType? keyboard, String? Function(String?)? validator}) {
-    final demoStyle =
-        kDemoMode ? ref.watch(inputStyleProvider) : InputStyleX.fromName(ref.watch(bootProvider).maybeWhen(data: (b) => b.config.appearance.inputStyle, orElse: () => null));
-    final demoStyled = demoStyle != InputStyle.current;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: StyledField.wrap(
-        demoStyle,
-        TextFormField(
-          controller: c,
-          keyboardType: keyboard,
-          validator: validator ??
-              (v) => (v == null || v.trim().isEmpty) ? 'الزامی' : null,
-          style: demoStyled ? StyledField.textStyle(demoStyle) : null,
-          cursorColor:
-              demoStyled ? StyledField.cursorColor(demoStyle) : null,
-          decoration: demoStyled
-              ? StyledField.decoration(demoStyle, label: label, hint: label)
-              : InputDecoration(
-                  labelText: label,
-                  border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                ),
-        ),
       ),
     );
   }

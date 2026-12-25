@@ -73,5 +73,7 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>برای ثبت دقیق موقعیت مکانی آدرس شما استفاده می‌شود</string>
 </dict>
 </plist>

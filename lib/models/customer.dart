@@ -12,6 +12,8 @@ class Customer {
   final String firstName;
   final String lastName;
   final String phone;
+  final String nationalCode;
+  final String birthDate;
   final Map<String, dynamic> billing;
   final Map<String, dynamic> shipping;
 
@@ -22,6 +24,8 @@ class Customer {
     this.firstName = '',
     this.lastName = '',
     this.phone = '',
+    this.nationalCode = '',
+    this.birthDate = '',
     this.billing = const {},
     this.shipping = const {},
   });
@@ -49,6 +53,16 @@ class Customer {
               c['billing_phone'] ??
               '')
           .toString(),
+      nationalCode: (c['national_code'] ??
+              c['nationalCode'] ??
+              c['billing_national_code'] ??
+              '')
+          .toString(),
+      birthDate: (c['date_of_birth'] ??
+              c['birth_date'] ??
+              c['birthDate'] ??
+              '')
+          .toString(),
       billing: mapOf(c['billing']),
       shipping: mapOf(c['shipping']),
     );
@@ -59,6 +73,8 @@ class Customer {
         if (lastName.isNotEmpty) 'last_name': lastName,
         if (email.isNotEmpty) 'email': email,
         if (phone.isNotEmpty) 'phone': phone,
+        if (nationalCode.isNotEmpty) 'national_code': nationalCode,
+        if (birthDate.isNotEmpty) 'date_of_birth': birthDate,
         if (billing.isNotEmpty) 'billing': billing,
         if (shipping.isNotEmpty) 'shipping': shipping,
       };

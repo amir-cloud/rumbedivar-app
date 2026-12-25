@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rumbedivar/demo/demo_services.dart';
 import 'package:rumbedivar/providers/app_providers.dart';
 import 'package:rumbedivar/screens/search_page.dart';
+import 'package:rumbedivar/widgets/search_hint.dart';
 import 'package:rumbedivar/widgets/special_offers_slider.dart';
 
 void main() {
@@ -134,7 +135,7 @@ void main() {
     expect(find.text('شامپو بدن لاکچری'), findsNothing);
   });
 
-  testWidgets('search placeholder: brand words bold, pink and larger',
+  testWidgets('search page placeholder: brand words are not bold or pink',
       (tester) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -173,8 +174,48 @@ void main() {
     final brandSpan = findSpan(rich.text);
     expect(brandSpan, isNotNull);
     expect(brandSpan!.text, 'روم به دیوار');
-    expect(brandSpan.style!.fontWeight, FontWeight.bold);
-    expect(brandSpan.style!.color, const Color(0xFFC30960));
-    expect(brandSpan.style!.fontSize, greaterThan(14));
+    // No style override on the search page either: not bold, not pink.
+    expect(brandSpan.style, isNull);
+  });
+
+  testWidgets('plain search hint: brand words are not bold or pink',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TextField(
+            decoration: InputDecoration(
+              hint: Builder(
+                builder: (context) => buildSearchHint(
+                    context, const InputDecoration(),
+                    highlightBrand: false),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final rich = tester.widget<RichText>(
+      find.byWidgetPredicate(
+        (w) =>
+            w is RichText && w.text.toPlainText() == 'جستجو در روم به دیوار',
+      ),
+    );
+    TextSpan? findSpan(InlineSpan span) {
+      if (span is TextSpan) {
+        if (span.text == 'روم به دیوار') return span;
+        for (final child in span.children ?? const <InlineSpan>[]) {
+          final found = findSpan(child);
+          if (found != null) return found;
+        }
+      }
+      return null;
+    }
+
+    final brandSpan = findSpan(rich.text);
+    expect(brandSpan, isNotNull);
+    // No style override: inherits the base hint style (not bold/pink).
+    expect(brandSpan?.style, isNull);
   });
 }

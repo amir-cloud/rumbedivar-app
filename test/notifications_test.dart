@@ -99,6 +99,13 @@ void main() {
       findsOneWidget,
     );
 
+    // Sticky header: search + bell stay pinned after scrolling down.
+    await tester.drag(
+        find.byType(SingleChildScrollView), const Offset(0, -600));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byTooltip('پیام‌ها'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+
     await tester.tap(find.byTooltip('پیام‌ها'));
     for (var i = 0; i < 15; i++) {
       await tester.pump(const Duration(milliseconds: 100));

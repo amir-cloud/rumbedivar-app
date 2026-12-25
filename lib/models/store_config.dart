@@ -133,6 +133,41 @@ class AppearanceConfig {
   }
 }
 
+/// Favorites switches (GET /config → favorites). Favorites themselves
+/// are stored on the device; the server only gates the feature/title.
+class FavoritesConfig {
+  final bool enabled;
+  final String title;
+
+  static const String defaultTitle = 'محصولات مورد علاقه';
+
+  const FavoritesConfig({this.enabled = true, this.title = defaultTitle});
+
+  String get displayTitle => title.trim().isNotEmpty ? title : defaultTitle;
+
+  factory FavoritesConfig.fromJson(Map<String, dynamic> json) {
+    final data = json['data'] is Map<String, dynamic>
+        ? json['data'] as Map<String, dynamic>
+        : json;
+    final f = data['favorites'] is Map
+        ? data['favorites'] as Map
+        : const <String, dynamic>{};
+    final v = f['enabled'];
+    final enabled = v is bool
+        ? v
+        : v is num
+            ? v != 0
+            : v is String
+                ? (v == '1' || v.toLowerCase() == 'true')
+                : true;
+    final rawTitle = (f['title'] ?? '').toString().trim();
+    return FavoritesConfig(
+      enabled: enabled,
+      title: rawTitle.isNotEmpty ? rawTitle : defaultTitle,
+    );
+  }
+}
+
 /// Terms & conditions shown on the product page (GET /config → terms).
 /// Admin-editable in WP (Rumbedivar → Terms); missing block = defaults.
 class TermsConfig {
@@ -195,6 +230,7 @@ class AppConfig {
   final bool orderNotesEnabled;
   final AppearanceConfig appearance;
   final TermsConfig terms;
+  final FavoritesConfig favorites;
   final Map<String, bool> apiToggles;
   final Map<String, bool> filterFlags;
 
@@ -203,6 +239,7 @@ class AppConfig {
     this.orderNotesEnabled = true,
     this.appearance = const AppearanceConfig(),
     this.terms = const TermsConfig(),
+    this.favorites = const FavoritesConfig(),
     this.apiToggles = const {},
     this.filterFlags = const {},
   });
@@ -274,6 +311,7 @@ class AppConfig {
           true),
       appearance: AppearanceConfig.fromJson(data),
       terms: TermsConfig.fromJson(data),
+      favorites: FavoritesConfig.fromJson(data),
       apiToggles: toggles,
       filterFlags: filters,
     );

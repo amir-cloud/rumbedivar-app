@@ -129,7 +129,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     : null,
                 decoration: decoration.copyWith(
                   hint: Builder(
-                    builder: (context) => buildSearchHint(context, decoration),
+                    builder: (context) => buildSearchHint(context, decoration,
+                        highlightBrand: false),
                   ),
                 ),
               textInputAction: TextInputAction.search,

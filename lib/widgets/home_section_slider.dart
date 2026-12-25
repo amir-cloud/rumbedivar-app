@@ -10,9 +10,10 @@ const _sectionSpacing = 10.0;
 /// One page-builder section on Home: a titled product slider built from
 /// the products of one or more categories (WP resolves the products; see
 /// LandingData.homeSections). RTL PageView showing 2.5 cards in the
-/// viewport (first card flush right via padEnds:false), with autoplay —
-/// a plain RTL ListView only advances on a rightward drag, which reads
-/// as "not working" to users swiping left.
+/// viewport (first card flush right via padEnds:false). A plain RTL
+/// ListView only advances on a rightward drag, which reads as "not
+/// working" to users swiping left. Autoplay is disabled by default;
+/// pass [autoPlayInterval] to enable it.
 class HomeSectionSlider extends StatefulWidget {
   const HomeSectionSlider({
     super.key,
@@ -20,7 +21,7 @@ class HomeSectionSlider extends StatefulWidget {
     required this.products,
     this.currency = '',
     this.cardHeight = 200,
-    this.autoPlayInterval = const Duration(seconds: 4),
+    this.autoPlayInterval = Duration.zero,
     this.onProductTap,
     this.onViewAll,
   });

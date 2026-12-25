@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api_client.dart';
 import '../models/blog_post.dart';
@@ -252,4 +255,155 @@ final blogPostsProvider = FutureProvider<List<BlogPost>>((ref) async {
 final blogPostProvider =
     FutureProvider.family<BlogPost?, int>((ref, id) async {
   return ref.watch(blogServiceProvider).getPost(id);
+});
+
+/// One review this device's user submitted (shown in profile).
+/// Server reviews are moderated (approve-only), so pending own
+/// reviews are kept locally as well as posted.
+class MyReview {
+  final int productId;
+  final String productName;
+  final int rating;
+  final String content;
+  final String date;
+
+  const MyReview({
+    required this.productId,
+    this.productName = '',
+    this.rating = 0,
+    this.content = '',
+    this.date = '',
+  });
+
+  Map<String, dynamic> toJson() => {
+        'product_id': productId,
+        'product_name': productName,
+        'rating': rating,
+        'content': content,
+        'date': date,
+      };
+
+  factory MyReview.fromJson(Map<String, dynamic> j) => MyReview(
+        productId: j['product_id'] is num
+            ? (j['product_id'] as num).toInt()
+            : int.tryParse('${j['product_id'] ?? ''}') ?? 0,
+        productName: (j['product_name'] ?? '').toString(),
+        rating: j['rating'] is num
+            ? (j['rating'] as num).toInt()
+            : int.tryParse('${j['rating'] ?? ''}') ?? 0,
+        content: (j['content'] ?? '').toString(),
+        date: (j['date'] ?? '').toString(),
+      );
+}
+
+class MyReviewsNotifier extends StateNotifier<List<MyReview>> {
+  MyReviewsNotifier() : super(const []) {
+    _restore();
+  }
+
+  MyReviewsNotifier.withItems(List<MyReview> items)
+      : super(List<MyReview>.from(items));
+
+  static const String _key = 'my_reviews_v1';
+
+  Future<void> _restore() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_key);
+      if (raw == null || raw.isEmpty) return;
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        state = decoded
+            .whereType<Map<String, dynamic>>()
+            .map(MyReview.fromJson)
+            .where((r) => r.productId != 0)
+            .toList();
+      }
+    } catch (_) {
+      // Keep the empty list; reviews are best-effort on this device.
+    }
+  }
+
+  Future<void> record(
+      {required int productId,
+      required String productName,
+      required int rating,
+      required String content}) async {
+    final now = DateTime.now();
+    final item = MyReview(
+      productId: productId,
+      productName: productName,
+      rating: rating,
+      content: content,
+      date:
+          '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}',
+    );
+    state = [item, ...state];
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+          _key, jsonEncode(state.map((e) => e.toJson()).toList()));
+    } catch (_) {}
+  }
+}
+
+final myReviewsProvider =
+    StateNotifierProvider<MyReviewsNotifier, List<MyReview>>(
+        (ref) => MyReviewsNotifier());
+
+/// Favorite product ids, persisted on-device (SharedPreferences).
+/// The server only gates the feature via config.favorites.
+class FavoritesNotifier extends StateNotifier<Set<int>> {
+  FavoritesNotifier() : super(const {}) {
+    _restore();
+  }
+
+  FavoritesNotifier.withIds(Set<int> ids) : super(Set<int>.from(ids));
+
+  static const String _key = 'favorite_product_ids';
+
+  Future<void> _restore() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getStringList(_key) ?? const [];
+      state = raw
+          .map(int.tryParse)
+          .whereType<int>()
+          .where((id) => id != 0)
+          .toSet();
+    } catch (_) {
+      // Keep the empty set; favorites are best-effort on this device.
+    }
+  }
+
+  Future<void> toggle(int id) async {
+    if (id <= 0) return;
+    final next = Set<int>.from(state);
+    if (!next.add(id)) next.remove(id);
+    state = next;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_key, next.map((e) => '$e').toList());
+    } catch (_) {}
+  }
+}
+
+final favoritesProvider =
+    StateNotifierProvider<FavoritesNotifier, Set<int>>(
+        (ref) => FavoritesNotifier());
+
+/// Fresh details for favorited products, in favorite order.
+final favoriteProductsProvider = FutureProvider<List<Product>>((ref) async {
+  final ids = ref.watch(favoritesProvider);
+  final svc = ref.watch(catalogServiceProvider);
+  final out = <Product>[];
+  for (final id in ids) {
+    try {
+      final p = await svc.getProduct(id);
+      if (p != null) out.add(p);
+    } catch (_) {
+      // Skip products that fail to load; the rest still show.
+    }
+  }
+  return out;
 });

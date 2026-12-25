@@ -60,7 +60,8 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
               textInputAction: TextInputAction.search,
               decoration: decoration.copyWith(
                 hint: Builder(
-                  builder: (context) => buildSearchHint(context, decoration),
+                  builder: (context) => buildSearchHint(context, decoration,
+                      highlightBrand: false),
                 ),
               ),
               onChanged: (_) => setState(() {}),

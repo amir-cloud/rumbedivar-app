@@ -35,15 +35,16 @@ SlideLinkTarget resolveSlideLink(HomeSlide slide) {
   return SlideLinkTarget(SlideLinkKind.internal, '/$t');
 }
 
-/// Auto-playing image carousel for the home screen (WP-driven slides).
+/// Image carousel for the home screen (WP-driven slides).
 /// Taps are handed back via [onTap]; the caller owns navigation
-/// (in-app routes vs external browser).
+/// (in-app routes vs external browser). Autoplay is disabled by
+/// default; pass [autoPlayInterval] to enable it.
 class HomeSlider extends StatefulWidget {
   const HomeSlider({
     super.key,
     required this.slides,
     this.onTap,
-    this.autoPlayInterval = const Duration(seconds: 4),
+    this.autoPlayInterval = Duration.zero,
   });
 
   final List<HomeSlide> slides;

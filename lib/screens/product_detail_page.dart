@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../core/app_error.dart';
 import '../models/order.dart';
 import '../models/product.dart';
+import '../models/product_colors.dart';
 import '../models/store_config.dart';
 import '../providers/app_providers.dart';
 import '../providers/cart_provider.dart';
@@ -134,7 +135,6 @@ class _NegarBody extends ConsumerStatefulWidget {
 
 class _NegarBodyState extends ConsumerState<_NegarBody> {
   int _galleryIndex = 0;
-  bool _liked = false;
   bool _shortExpanded = false;
   final _pageCtrl = PageController();
   final _listCtrl = ScrollController();
@@ -142,6 +142,52 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
   final _qnaTileKey = GlobalKey();
   final _reviewsTileCtrl = ExpansibleController();
   final _qnaTileCtrl = ExpansibleController();
+  final Map<String, String> _selectedAttrs = {};
+
+  Map<String, dynamic>? _matchedVariation(Product p) {
+    for (final v in p.variations.whereType<Map>()) {
+      final attrs = v['attributes'];
+      if (attrs is! Map || attrs.isEmpty) continue;
+      if (attrs.entries
+          .every((e) => _selectedAttrs['${e.key}'] == '${e.value}')) {
+        return Map<String, dynamic>.from(v);
+      }
+    }
+    return null;
+  }
+
+  int _variationIdOf(Map<String, dynamic> v) =>
+      v['id'] is num
+          ? (v['id'] as num).toInt()
+          : int.tryParse('${v['id'] ?? ''}') ?? 0;
+
+  String _variationPriceRaw(Map<String, dynamic> v) {
+    final sale = '${v['sale_price'] ?? ''}';
+    if (sale.isNotEmpty) return sale;
+    final price = '${v['price'] ?? ''}';
+    return price.isNotEmpty ? price : '${v['regular_price'] ?? ''}';
+  }
+
+  bool _variationInStock(Map<String, dynamic> v) {
+    final status = '${v['stock_status'] ?? ''}';
+    if (status.isNotEmpty) return status != 'outofstock';
+    return _variationStockQty(v) > 0;
+  }
+
+  int _variationStockQty(Map<String, dynamic> v) {
+    final q = v['stock_quantity'];
+    return q is num ? q.toInt() : int.tryParse('$q') ?? 0;
+  }
+
+  void _selectVariantAttr(String key, String value) {
+    setState(() {
+      if (_selectedAttrs[key] == value) {
+        _selectedAttrs.remove(key);
+      } else {
+        _selectedAttrs[key] = value;
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -153,7 +199,15 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
   }
 
   Future<void> _addToCart(Product p) async {
-    await ref.read(cartProvider.notifier).add(p);
+    final matched = _matchedVariation(p);
+    await ref.read(cartProvider.notifier).add(
+          p,
+          variationId: matched == null ? 0 : _variationIdOf(matched),
+          variation: matched == null
+              ? null
+              : Map<String, dynamic>.from(matched['attributes'] as Map),
+          priceRaw: matched == null ? null : _variationPriceRaw(matched),
+        );
     if (!mounted) return;
     // Green success toast floating above the sticky buy bar, with a
     // shortcut to the cart.
@@ -199,13 +253,17 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
   }
 
   Future<void> _decrementInCart(Product p) async {
+    final matched = _matchedVariation(p);
+    final variationId = matched == null ? 0 : _variationIdOf(matched);
     final qty = ref
         .read(cartProvider)
         .items
-        .where((i) => i.productId == p.id && i.variationId == 0)
+        .where((i) => i.productId == p.id && i.variationId == variationId)
         .fold<int>(0, (s, i) => s + i.quantity);
     if (qty <= 0) return;
-    await ref.read(cartProvider.notifier).setQty(p.id, qty - 1);
+    await ref
+        .read(cartProvider.notifier)
+        .setQty(p.id, qty - 1, variationId: variationId);
   }
 
   /// Scrolls the page to a tabs-section tile (building it on the way
@@ -251,9 +309,20 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
   @override
   Widget build(BuildContext context) {
     final p = widget.product;
+    final matchedVariation = _matchedVariation(p);
+    final selVariationId =
+        matchedVariation == null ? 0 : _variationIdOf(matchedVariation);
     final cartQty = ref.watch(cartProvider).items
-        .where((i) => i.productId == p.id && i.variationId == 0)
+        .where((i) => i.productId == p.id && i.variationId == selVariationId)
         .fold<int>(0, (s, i) => s + i.quantity);
+    final selInStock = matchedVariation == null
+        ? p.inStock
+        : _variationInStock(matchedVariation);
+    final selStockQty = matchedVariation == null
+        ? p.stockQuantity
+        : _variationStockQty(matchedVariation);
+    final addEnabled =
+        p.variations.isEmpty || (matchedVariation != null && selInStock);
     final gatewaysAsync = ref.watch(gatewaysProvider);
     final paymentGateways =
         gatewaysAsync.maybeWhen(data: (l) => l, orElse: () => const []);
@@ -262,6 +331,10 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
     final terms = ref.watch(bootProvider).maybeWhen(
         data: (b) => b.config.terms, orElse: () => const TermsConfig());
     final showTerms = terms.enabled && terms.items.isNotEmpty;
+    final favoritesCfg = ref.watch(bootProvider).maybeWhen(
+        data: (b) => b.config.favorites,
+        orElse: () => const FavoritesConfig());
+    final isFavorite = ref.watch(favoritesProvider).contains(p.id);
     final gallery = p.gallery.isNotEmpty ? p.gallery : [p.image];
     final hasGallery = gallery.any((e) => e.isNotEmpty);
     final discount = negarDiscountPercent(
@@ -294,8 +367,10 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
                       controller: _pageCtrl,
                       onSale: p.onSale,
                       discount: discount,
-                      liked: _liked,
-                      onLike: () => setState(() => _liked = !_liked),
+                      liked: isFavorite,
+                      showFavorite: favoritesCfg.enabled,
+                      onLike: () =>
+                          ref.read(favoritesProvider.notifier).toggle(p.id),
                       hasVideo: p.videoUrl.isNotEmpty,
                     ),
                   ),
@@ -311,6 +386,13 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
                           onQnaTap: () =>
                               _scrollToTile(_qnaTileKey, _qnaTileCtrl),
                         ),
+                        if (p.variations.isNotEmpty || p.colors.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          _VariantsBox(
+                              product: p,
+                              selected: _selectedAttrs,
+                              onSelect: _selectVariantAttr),
+                        ],
                         if (p.intro.isNotEmpty || p.usage.isNotEmpty) ...[
                           const SizedBox(height: 12),
                           _IntroBox(product: p),
@@ -323,6 +405,10 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
                           const SizedBox(height: 12),
                           _SellerBox(product: p),
                         ],
+                        if (p.services.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          _ServicesBox(product: p),
+                        ],
                         if (showPayments) ...[
                           const SizedBox(height: 12),
                           _PaymentMethodsBox(gateways: gatewaysAsync),
@@ -334,11 +420,9 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
                         const SizedBox(height: 12),
                         _CartBox(
                             product: p,
-                            currency: currency,
-                            onAdd: () => _addToCart(p),
-                            onRemove: () => _decrementInCart(p),
-                            qtyInCart: cartQty,
-                            compact: false),
+                            compact: false,
+                            effectiveInStock: selInStock,
+                            effectiveStockQuantity: selStockQty),
                       ],
                     ),
                   ),
@@ -353,8 +437,10 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
                 controller: _pageCtrl,
                 onSale: p.onSale,
                 discount: discount,
-                liked: _liked,
-                onLike: () => setState(() => _liked = !_liked),
+                liked: isFavorite,
+                showFavorite: favoritesCfg.enabled,
+                onLike: () =>
+                    ref.read(favoritesProvider.notifier).toggle(p.id),
                 hasVideo: p.videoUrl.isNotEmpty,
               ),
               const SizedBox(height: 12),
@@ -364,6 +450,13 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
                     _scrollToTile(_reviewsTileKey, _reviewsTileCtrl),
                 onQnaTap: () => _scrollToTile(_qnaTileKey, _qnaTileCtrl),
               ),
+              if (p.variations.isNotEmpty || p.colors.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _VariantsBox(
+                    product: p,
+                    selected: _selectedAttrs,
+                    onSelect: _selectVariantAttr),
+              ],
               if (p.intro.isNotEmpty || p.usage.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 _IntroBox(product: p),
@@ -376,6 +469,10 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
                 const SizedBox(height: 12),
                 _SellerBox(product: p),
               ],
+              if (p.services.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _ServicesBox(product: p),
+              ],
               if (showPayments) ...[
                 const SizedBox(height: 12),
                 _PaymentMethodsBox(gateways: gatewaysAsync),
@@ -387,11 +484,9 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
               const SizedBox(height: 12),
               _CartBox(
                   product: p,
-                  currency: currency,
-                  onAdd: () => _addToCart(p),
-                  onRemove: () => _decrementInCart(p),
-                  qtyInCart: cartQty,
-                  compact: false),
+                  compact: false,
+                  effectiveInStock: selInStock,
+                  effectiveStockQuantity: selStockQty),
             ],
             const SizedBox(height: 12),
             const _FeaturesStrip(),
@@ -430,7 +525,14 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
                 currency: currency,
                 onAdd: () => _addToCart(p),
                 onRemove: () => _decrementInCart(p),
-                qtyInCart: cartQty),
+                qtyInCart: cartQty,
+                priceOverride: matchedVariation == null
+                    ? null
+                    : _variationPriceRaw(matchedVariation),
+                regularPriceOverride: matchedVariation == null
+                    ? null
+                    : '${matchedVariation['regular_price'] ?? ''}',
+                addEnabled: addEnabled),
           ),
       ],
     );
@@ -451,6 +553,7 @@ class _GalleryCard extends StatelessWidget {
     required this.liked,
     required this.onLike,
     required this.hasVideo,
+    this.showFavorite = true,
   });
   final List<String> gallery;
   final bool hasGallery;
@@ -462,6 +565,7 @@ class _GalleryCard extends StatelessWidget {
   final bool liked;
   final VoidCallback onLike;
   final bool hasVideo;
+  final bool showFavorite;
 
   @override
   Widget build(BuildContext context) {
@@ -542,14 +646,15 @@ class _GalleryCard extends StatelessWidget {
                 left: 8,
                 child: Column(
                   children: [
-                    _ToolBtn(
-                      icon: liked
-                          ? Icons.favorite
-                          : Icons.favorite_border,
-                      color: liked ? NegarColors.sale : null,
-                      tooltip: 'علاقه‌مندی',
-                      onTap: onLike,
-                    ),
+                    if (showFavorite)
+                      _ToolBtn(
+                        icon: liked
+                            ? Icons.favorite
+                            : Icons.favorite_border,
+                        color: liked ? NegarColors.sale : null,
+                        tooltip: 'علاقه‌مندی',
+                        onTap: onLike,
+                      ),
                     _ToolBtn(
                         icon: Icons.share_outlined, tooltip: 'اشتراک'),
                     _ToolBtn(
@@ -865,12 +970,16 @@ class _TitleBox extends StatelessWidget {
             children: [
               const Icon(Icons.star, size: 18, color: NegarColors.star),
               const SizedBox(width: 4),
-              Text(
-                product.rating > 0
-                    ? '${product.rating} (امتیاز ${product.ratingCount} کاربر)'
-                    : 'بدون امتیاز',
-                style: const TextStyle(
-                    fontSize: 12.5, fontWeight: FontWeight.w600),
+              Flexible(
+                child: Text(
+                  product.rating > 0
+                      ? '${product.rating} (امتیاز ${product.ratingCount} کاربر)'
+                      : 'بدون امتیاز',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 12.5, fontWeight: FontWeight.w600),
+                ),
               ),
               const SizedBox(width: 12),
               Material(
@@ -921,6 +1030,175 @@ class _TitleBox extends StatelessWidget {
 }
 
 // ─── Product introduction + how-to-use (below the title box) ─────────────────
+
+// ─── Color / variable-feature selectors (below the title box) ────────────────
+
+class _VariantsBox extends StatelessWidget {
+  const _VariantsBox(
+      {required this.product, required this.selected, required this.onSelect});
+  final Product product;
+  final Map<String, String> selected;
+  final void Function(String key, String value) onSelect;
+
+  String _labelFor(String key) {
+    final attr = product.attributes[key];
+    if (attr is Map && '${attr['name'] ?? ''}'.trim().isNotEmpty) {
+      return '${attr['name']}';
+    }
+    final clean = key.replaceFirst('attribute_', '').replaceAll('_', ' ');
+    return switch (clean) {
+      'color' => 'رنگ',
+      'size' => 'سایز',
+      _ => clean,
+    };
+  }
+
+  bool _isColorKey(String key) {
+    final k = key.toLowerCase();
+    return k.contains('color') ||
+        k.contains('colour') ||
+        k == 'pa_color' ||
+        _labelFor(key).contains('رنگ');
+  }
+
+  Widget _groupSection(String key, List<String> values, {bool swatches = false}) {
+    final label = key == '_color' ? 'رنگ' : _labelFor(key);
+    final sel = selected[key];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Text(label,
+                style: const TextStyle(
+                    fontSize: 13, fontWeight: FontWeight.w700)),
+            if (sel != null && key != '_color') ...[
+              const SizedBox(width: 4),
+              Text(': $sel',
+                  style: const TextStyle(
+                      fontSize: 12, color: NegarColors.muted)),
+            ],
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (swatches)
+          Row(
+            children: [
+              for (var i = 0; i < values.length; i++) ...[
+                if (i > 0) const SizedBox(width: 10),
+                _swatch(key, values[i]),
+              ],
+            ],
+          )
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final v in values)
+                InkWell(
+                  onTap: () => onSelect(key, v),
+                  borderRadius: BorderRadius.circular(999),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: selected[key] == v
+                          ? NegarColors.brand
+                          : NegarColors.chipBg,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(v,
+                        style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: selected[key] == v
+                                ? Colors.white
+                                : NegarColors.dark)),
+                  ),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _swatch(String key, String value) {
+    final isSel = selected[key] == value;
+    final color = colorFromHex(productColorHexOf(value) ?? '') ??
+        Colors.grey.shade300;
+    return InkWell(
+      onTap: () => onSelect(key, value),
+      customBorder: const CircleBorder(),
+      child: Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: isSel ? NegarColors.brand : Colors.black12,
+            width: isSel ? 2.5 : 1,
+          ),
+        ),
+        child: isSel
+            ? Icon(Icons.check,
+                size: 18,
+                color: color.computeLuminance() > 0.5
+                    ? Colors.black54
+                    : Colors.white)
+            : null,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final groups = <String, List<String>>{};
+    for (final v in product.variations.whereType<Map>()) {
+      final attrs = v['attributes'];
+      if (attrs is! Map) continue;
+      attrs.forEach((k, val) {
+        final values = groups.putIfAbsent('$k', () => []);
+        final value = '$val';
+        if (!values.contains(value)) values.add(value);
+      });
+    }
+
+    final sections = <Widget>[];
+    final hasColorGroup = groups.keys.any(_isColorKey);
+    if (!hasColorGroup && product.colors.isNotEmpty) {
+      sections.add(_groupSection('_color', product.colors, swatches: true));
+    }
+    for (final entry in groups.entries) {
+      sections.add(_groupSection(entry.key, entry.value,
+          swatches: _isColorKey(entry.key)));
+    }
+
+    return Container(
+      decoration: negarCardDecoration(),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.tune_outlined, size: 18, color: NegarColors.brand),
+              SizedBox(width: 6),
+              Text('رنگ‌بندی و ویژگی‌ها',
+                  style:
+                      TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+            ],
+          ),
+          for (var i = 0; i < sections.length; i++) ...[
+            const SizedBox(height: 12),
+            sections[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
 
 class _IntroBox extends StatelessWidget {
   const _IntroBox({required this.product});
@@ -1133,6 +1411,66 @@ class _TermsBox extends StatelessWidget {
   }
 }
 
+// ─── Product services (below seller info; WP product meta) ───────────────────
+
+class _ServicesBox extends StatelessWidget {
+  const _ServicesBox({required this.product});
+  final Product product;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: negarCardDecoration(),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.home_repair_service_outlined,
+                  size: 18, color: NegarColors.brand),
+              SizedBox(width: 6),
+              Text('خدمات کالا',
+                  style:
+                      TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          for (var i = 0; i < product.services.length; i++) ...[
+            if (i > 0) const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.check_circle_outline,
+                    size: 18, color: NegarColors.brandDark),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(product.services[i].title,
+                          style: const TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w600)),
+                      if (product.services[i].description.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(product.services[i].description,
+                            style: const TextStyle(
+                                fontSize: 12.5,
+                                color: NegarColors.muted,
+                                height: 1.6)),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 // ─── Payment methods (below seller info) ─────────────────────────────────────
 
 class _PaymentMethodsBox extends StatelessWidget {
@@ -1228,19 +1566,15 @@ class _PaymentMethodsBox extends StatelessWidget {
 
 class _CartStepper extends StatelessWidget {
   const _CartStepper(
-      {required this.qty,
-      required this.onAdd,
-      required this.onRemove,
-      this.height = 52});
+      {required this.qty, required this.onAdd, required this.onRemove});
   final int qty;
   final VoidCallback onAdd;
   final VoidCallback onRemove;
-  final double height;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: height,
+      height: 52,
       decoration: BoxDecoration(
         color: NegarColors.brandSoft,
         borderRadius: BorderRadius.circular(12),
@@ -1284,97 +1618,33 @@ class _CartStepper extends StatelessWidget {
 class _CartBox extends StatelessWidget {
   const _CartBox(
       {required this.product,
-      required this.onAdd,
-      this.onRemove,
-      this.qtyInCart = 0,
-      this.currency = '',
-      this.compact = false});
+      this.compact = false,
+      this.effectiveInStock,
+      this.effectiveStockQuantity});
   final Product product;
-  final VoidCallback onAdd;
-  final VoidCallback? onRemove;
-  final int qtyInCart;
-  final String currency;
   final bool compact;
+  final bool? effectiveInStock;
+  final int? effectiveStockQuantity;
 
   @override
   Widget build(BuildContext context) {
     final p = product;
-    final salePrice = p.salePrice.isNotEmpty ? p.salePrice : p.price;
-    final regPrice = p.regularPrice.isNotEmpty ? p.regularPrice : '';
+    final effInStock = effectiveInStock ?? p.inStock;
+    final effStockQty = effectiveStockQuantity ?? p.stockQuantity;
+    // Price is shown only in the sticky bottom bar, not here.
     return Container(
       decoration: negarCardDecoration(),
       padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // .product-single-addtocart-placeholder — price block
-          const Text('قیمت:',
-              style:
-                  TextStyle(fontSize: 12, color: NegarColors.muted)),
-          const SizedBox(height: 4),
-          Builder(builder: (context) {
-            final percent = p.onSale
-                ? negarDiscountPercent(regPrice, salePrice)
-                : null;
-            final showOld =
-                p.onSale && regPrice.isNotEmpty && regPrice != salePrice;
-            // Left-aligned in RTL (crossAxisAlignment.end), black main
-            // price with badge + faded old price above it.
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                if (percent != null || showOld)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (percent != null && percent > 0)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: NegarColors.sale,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text('٪$percent',
-                              style: const TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.white)),
-                        ),
-                      if (percent != null && percent > 0 && showOld)
-                        const SizedBox(width: 6),
-                      if (showOld)
-                        ThinStrikeText(
-                          regPrice,
-                          style: const TextStyle(
-                            color: Colors.grey,
-                            fontSize: 13,
-                          ),
-                        ),
-                    ],
-                  ),
-                if (percent != null || showOld) const SizedBox(height: 4),
-                Text(
-                  salePrice.isEmpty
-                      ? '-'
-                      : (currency.isEmpty ? salePrice : '$currency $salePrice'),
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.black,
-                  ),
-                ),
-              ],
-            );
-          }),
-          const SizedBox(height: 6),
           Row(
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(
                     horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: (p.inStock
+                  color: (effInStock
                           ? NegarColors.inStock
                           : NegarColors.outStock)
                       .withValues(alpha: 0.1),
@@ -1384,51 +1654,53 @@ class _CartBox extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                        p.inStock
+                        effInStock
                             ? Icons.check_circle
                             : Icons.cancel_outlined,
                         size: 14,
-                        color: p.inStock
+                        color: effInStock
                             ? NegarColors.inStock
                             : NegarColors.outStock),
                     const SizedBox(width: 4),
-                    Text(p.inStock ? 'موجود' : 'ناموجود',
+                    Text(effInStock ? 'موجود' : 'ناموجود',
                         style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: p.inStock
+                            color: effInStock
                                 ? NegarColors.inStock
                                 : NegarColors.outStock)),
                   ],
                 ),
               ),
-              if (p.stockQuantity > 0) ...[
-                const SizedBox(width: 8),
-                Text('فقط ${p.stockQuantity} عدد مانده',
-                    style: const TextStyle(
-                        fontSize: 11.5, color: NegarColors.sale)),
-              ],
             ],
           ),
-          const SizedBox(height: 10),
-          if (qtyInCart > 0)
-            _CartStepper(
-              qty: qtyInCart,
-              height: 54,
-              onAdd: onAdd,
-              onRemove: onRemove ?? () {},
-            )
-          else
-            SizedBox(
-              height: 54,
-              width: double.infinity,
-              child: StyledButton(
-                label: p.inStock ? 'افزودن به سبد خرید' : 'ناموجود',
-                icon: Icons.shopping_cart_outlined,
-                fontSize: 15,
-                onPressed: p.inStock ? onAdd : null,
+          if (effInStock && effStockQty == 1) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: NegarColors.sale.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.warning_amber_outlined,
+                      size: 18, color: NegarColors.sale),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text('فقط ۱ عدد باقی مانده است',
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: NegarColors.sale)),
+                  ),
+                ],
               ),
             ),
+          ],
+          // No add-to-cart button here: buying happens only from the
+          // sticky bottom bar.
           if (p.clubPoints > 0) ...[
             const SizedBox(height: 8),
             Row(
@@ -1704,7 +1976,8 @@ class _TabsSection extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _ReviewForm(productId: productId),
+                _ReviewForm(
+                    productId: productId, productName: product.name),
                 const SizedBox(height: 8),
                 reviewsAsync.when(
                   loading: () => const Padding(
@@ -1907,18 +2180,25 @@ class _StickyBuyBar extends StatelessWidget {
       required this.onAdd,
       this.onRemove,
       this.qtyInCart = 0,
-      this.currency = ''});
+      this.currency = '',
+      this.priceOverride,
+      this.regularPriceOverride,
+      this.addEnabled = true});
   final Product product;
   final VoidCallback onAdd;
   final VoidCallback? onRemove;
   final int qtyInCart;
   final String currency;
+  final String? priceOverride;
+  final String? regularPriceOverride;
+  final bool addEnabled;
 
   @override
   Widget build(BuildContext context) {
     final p = product;
-    final price = p.salePrice.isNotEmpty ? p.salePrice : p.price;
-    final regPrice = p.regularPrice;
+    final price = priceOverride ??
+        (p.salePrice.isNotEmpty ? p.salePrice : p.price);
+    final regPrice = regularPriceOverride ?? p.regularPrice;
     final percent =
         p.onSale ? negarDiscountPercent(regPrice, price) : null;
     final showOld =
@@ -1954,7 +2234,7 @@ class _StickyBuyBar extends StatelessWidget {
                       label: 'افزودن به سبد خرید',
                       icon: Icons.shopping_cart_outlined,
                       fontSize: 15,
-                      onPressed: onAdd,
+                      onPressed: addEnabled ? onAdd : null,
                     ),
                   ),
           ),
@@ -2029,8 +2309,9 @@ class _StickyBuyBar extends StatelessWidget {
 }
 
 class _ReviewForm extends ConsumerStatefulWidget {
-  const _ReviewForm({required this.productId});
+  const _ReviewForm({required this.productId, this.productName = ''});
   final int productId;
+  final String productName;
 
   @override
   ConsumerState<_ReviewForm> createState() => _ReviewFormState();
@@ -2057,11 +2338,19 @@ class _ReviewFormState extends ConsumerState<_ReviewForm> {
       _sending = true;
       _msg = null;
     });
+    final content = _ctrl.text.trim();
+    final rating = _rating;
     try {
       await ref.read(catalogServiceProvider).submitReview(
             productId: widget.productId,
-            rating: _rating,
-            content: _ctrl.text.trim(),
+            rating: rating,
+            content: content,
+          );
+      await ref.read(myReviewsProvider.notifier).record(
+            productId: widget.productId,
+            productName: widget.productName,
+            rating: rating,
+            content: content,
           );
       ref.invalidate(productReviewsProvider(widget.productId));
       if (!mounted) return;
