@@ -229,7 +229,7 @@ class HomeProductCard extends StatelessWidget {
                                   ? '—'
                                   : (currency.isEmpty
                                       ? price
-                                      : '$currency $price'),
+                                      : '$price $currency'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(

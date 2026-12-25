@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/app_error.dart';
+import '../models/order.dart';
 import '../models/product.dart';
+import '../models/store_config.dart';
 import '../providers/app_providers.dart';
 import '../providers/cart_provider.dart';
 import '../theme/negarshop_theme.dart';
@@ -29,6 +31,7 @@ class ProductDetailPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final detail = ref.watch(productDetailProvider(id));
     final reviews = ref.watch(productReviewsProvider(id));
+    final cartCount = ref.watch(cartProvider).count;
     return Scaffold(
       backgroundColor: NegarColors.pageBg,
       appBar: AppBar(
@@ -44,6 +47,20 @@ class ProductDetailPage extends ConsumerWidget {
           },
         ),
         actions: [
+          Badge(
+            isLabelVisible: cartCount > 0,
+            label: Text(cartCount > 99 ? '99+' : '$cartCount'),
+            child: IconButton(
+              tooltip: 'سبد خرید',
+              icon: const Icon(Icons.shopping_cart_outlined),
+              onPressed: () => context.go('/cart'),
+            ),
+          ),
+          IconButton(
+            tooltip: 'جستجو',
+            icon: const Icon(Icons.search),
+            onPressed: () => context.go('/search'),
+          ),
           IconButton(
             tooltip: 'اشتراک‌گذاری',
             icon: const Icon(Icons.share_outlined),
@@ -120,23 +137,131 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
   bool _liked = false;
   bool _shortExpanded = false;
   final _pageCtrl = PageController();
+  final _listCtrl = ScrollController();
+  final _reviewsTileKey = GlobalKey();
+  final _qnaTileKey = GlobalKey();
+  final _reviewsTileCtrl = ExpansibleController();
+  final _qnaTileCtrl = ExpansibleController();
 
   @override
   void dispose() {
     _pageCtrl.dispose();
+    _listCtrl.dispose();
+    _reviewsTileCtrl.dispose();
+    _qnaTileCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _addToCart(Product p) async {
     await ref.read(cartProvider.notifier).add(p);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('به سبد اضافه شد', textDirection: TextDirection.rtl)));
+    // Green success toast floating above the sticky buy bar, with a
+    // shortcut to the cart.
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 88),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          backgroundColor: NegarColors.inStock,
+          duration: const Duration(seconds: 3),
+          content: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.check,
+                      size: 16, color: NegarColors.inStock),
+                ),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text('به سبد اضافه شد',
+                      style: TextStyle(
+                          color: Colors.white, fontWeight: FontWeight.w700)),
+                ),
+              ],
+            ),
+          ),
+          action: SnackBarAction(
+            label: 'برو به سبد خرید',
+            textColor: Colors.white,
+            onPressed: () => context.go('/cart'),
+          ),
+        ),
+      );
+  }
+
+  Future<void> _decrementInCart(Product p) async {
+    final qty = ref
+        .read(cartProvider)
+        .items
+        .where((i) => i.productId == p.id && i.variationId == 0)
+        .fold<int>(0, (s, i) => s + i.quantity);
+    if (qty <= 0) return;
+    await ref.read(cartProvider.notifier).setQty(p.id, qty - 1);
+  }
+
+  /// Scrolls the page to a tabs-section tile (building it on the way
+  /// down the lazy ListView) and expands it.
+  Future<void> _scrollToTile(
+      GlobalKey key, ExpansibleController controller) async {
+    if (!_listCtrl.hasClients) return;
+    await _listCtrl.animateTo(
+      _listCtrl.position.maxScrollExtent,
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.easeInOut,
+    );
+    await WidgetsBinding.instance.endOfFrame;
+    final ctx = key.currentContext;
+    if (ctx != null && ctx.mounted) {
+      await Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.easeInOut,
+        alignment: 0.05,
+      );
+    }
+    await WidgetsBinding.instance.endOfFrame;
+    try {
+      controller.expand();
+    } catch (_) {
+      // Tile not attached (e.g. disposed mid-scroll); nothing to expand.
+    }
+    // Expanding grows the content below the header, so reveal it again
+    // to bring the header to the top of the viewport.
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    final ctx2 = key.currentContext;
+    if (ctx2 != null && ctx2.mounted) {
+      await Scrollable.ensureVisible(
+        ctx2,
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.easeInOut,
+        alignment: 0.05,
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final p = widget.product;
+    final cartQty = ref.watch(cartProvider).items
+        .where((i) => i.productId == p.id && i.variationId == 0)
+        .fold<int>(0, (s, i) => s + i.quantity);
+    final gatewaysAsync = ref.watch(gatewaysProvider);
+    final paymentGateways =
+        gatewaysAsync.maybeWhen(data: (l) => l, orElse: () => const []);
+    final showPayments =
+        paymentGateways.isNotEmpty || gatewaysAsync.isLoading;
+    final terms = ref.watch(bootProvider).maybeWhen(
+        data: (b) => b.config.terms, orElse: () => const TermsConfig());
+    final showTerms = terms.enabled && terms.items.isNotEmpty;
     final gallery = p.gallery.isNotEmpty ? p.gallery : [p.image];
     final hasGallery = gallery.any((e) => e.isNotEmpty);
     final discount = negarDiscountPercent(
@@ -152,6 +277,7 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
     return Stack(
       children: [
         ListView(
+          controller: _listCtrl,
           padding: EdgeInsets.fromLTRB(12, 12, 12, p.inStock ? 96 : 24),
           children: [
             if (isWide)
@@ -178,14 +304,40 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
                     flex: 13,
                     child: Column(
                       children: [
-                        _TitleBox(product: p),
-                        const SizedBox(height: 12),
-                        _CommentsMeta(product: p),
+                        _TitleBox(
+                          product: p,
+                          onReviewsTap: () => _scrollToTile(
+                              _reviewsTileKey, _reviewsTileCtrl),
+                          onQnaTap: () =>
+                              _scrollToTile(_qnaTileKey, _qnaTileCtrl),
+                        ),
+                        if (p.intro.isNotEmpty || p.usage.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          _IntroBox(product: p),
+                        ],
+                        if (p.attributes.isNotEmpty || p.sku.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          _TechSpecsBox(product: p),
+                        ],
+                        if (p.vendorName.isNotEmpty || p.salesCount > 0) ...[
+                          const SizedBox(height: 12),
+                          _SellerBox(product: p),
+                        ],
+                        if (showPayments) ...[
+                          const SizedBox(height: 12),
+                          _PaymentMethodsBox(gateways: gatewaysAsync),
+                        ],
+                        if (showTerms) ...[
+                          const SizedBox(height: 12),
+                          _TermsBox(config: terms),
+                        ],
                         const SizedBox(height: 12),
                         _CartBox(
                             product: p,
                             currency: currency,
                             onAdd: () => _addToCart(p),
+                            onRemove: () => _decrementInCart(p),
+                            qtyInCart: cartQty,
                             compact: false),
                       ],
                     ),
@@ -206,14 +358,39 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
                 hasVideo: p.videoUrl.isNotEmpty,
               ),
               const SizedBox(height: 12),
-              _TitleBox(product: p),
-              const SizedBox(height: 12),
-              _CommentsMeta(product: p),
+              _TitleBox(
+                product: p,
+                onReviewsTap: () =>
+                    _scrollToTile(_reviewsTileKey, _reviewsTileCtrl),
+                onQnaTap: () => _scrollToTile(_qnaTileKey, _qnaTileCtrl),
+              ),
+              if (p.intro.isNotEmpty || p.usage.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _IntroBox(product: p),
+              ],
+              if (p.attributes.isNotEmpty || p.sku.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _TechSpecsBox(product: p),
+              ],
+              if (p.vendorName.isNotEmpty || p.salesCount > 0) ...[
+                const SizedBox(height: 12),
+                _SellerBox(product: p),
+              ],
+              if (showPayments) ...[
+                const SizedBox(height: 12),
+                _PaymentMethodsBox(gateways: gatewaysAsync),
+              ],
+              if (showTerms) ...[
+                const SizedBox(height: 12),
+                _TermsBox(config: terms),
+              ],
               const SizedBox(height: 12),
               _CartBox(
                   product: p,
                   currency: currency,
                   onAdd: () => _addToCart(p),
+                  onRemove: () => _decrementInCart(p),
+                  qtyInCart: cartQty,
                   compact: false),
             ],
             const SizedBox(height: 12),
@@ -232,6 +409,10 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
               product: p,
               reviewsAsync: widget.reviewsAsync,
               productId: p.id,
+              reviewsTileKey: _reviewsTileKey,
+              qnaTileKey: _qnaTileKey,
+              reviewsTileController: _reviewsTileCtrl,
+              qnaTileController: _qnaTileCtrl,
             ),
             if (p.relatedIds.isNotEmpty) ...[
               const SizedBox(height: 12),
@@ -245,7 +426,11 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
             right: 0,
             bottom: 0,
             child: _StickyBuyBar(
-                product: p, currency: currency, onAdd: () => _addToCart(p)),
+                product: p,
+                currency: currency,
+                onAdd: () => _addToCart(p),
+                onRemove: () => _decrementInCart(p),
+                qtyInCart: cartQty),
           ),
       ],
     );
@@ -501,8 +686,11 @@ class _ToolBtn extends StatelessWidget {
 // ─── Title box (.product-title-wrapper) ──────────────────────────────────────
 
 class _TitleBox extends StatelessWidget {
-  const _TitleBox({required this.product});
+  const _TitleBox(
+      {required this.product, this.onReviewsTap, this.onQnaTap});
   final Product product;
+  final VoidCallback? onReviewsTap;
+  final VoidCallback? onQnaTap;
 
   @override
   Widget build(BuildContext context) {
@@ -513,12 +701,78 @@ class _TitleBox extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // .product-single-taxonomies — brand + categories
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              if (product.brand.isNotEmpty)
+          // Breadcrumb: خانه / دسته‌ها / نام محصول (last = current page).
+          // Category crumbs tap through to their category page.
+          Builder(builder: (context) {
+            const sep = Icon(Icons.chevron_right,
+                size: 14, color: NegarColors.muted);
+            Widget crumb(String label,
+                {VoidCallback? onTap, bool isCurrent = false}) {
+              final text = Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: isCurrent ? FontWeight.w700 : FontWeight.normal,
+                  color: isCurrent ? NegarColors.dark : NegarColors.muted,
+                ),
+              );
+              return InkWell(
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: text,
+                ),
+              );
+            }
+
+            final crumbs = <Widget>[
+              InkWell(
+                onTap: () => context.go('/home'),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.home_outlined,
+                          size: 16, color: NegarColors.muted),
+                      SizedBox(width: 4),
+                      Text('خانه',
+                          style: TextStyle(
+                              fontSize: 12, color: NegarColors.muted)),
+                    ],
+                  ),
+                ),
+              ),
+            ];
+            final shownCats = cats.take(3).toList();
+            for (var i = 0; i < shownCats.length; i++) {
+              final cid =
+                  i < product.categoryIds.length ? product.categoryIds[i] : 0;
+              crumbs.add(sep);
+              crumbs.add(crumb(
+                shownCats[i],
+                onTap: cid > 0
+                    ? () => context.push('/category/$cid',
+                        extra: shownCats[i])
+                    : null,
+              ));
+            }
+            crumbs.add(sep);
+            crumbs.add(crumb(product.name, isCurrent: true));
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(mainAxisSize: MainAxisSize.min, children: crumbs),
+            );
+          }),
+          if (product.brand.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            // .product-single-taxonomies — brand
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
                       horizontal: 10, vertical: 4),
@@ -532,36 +786,13 @@ class _TitleBox extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                           color: NegarColors.brandDark)),
                 ),
-              for (final c in cats.take(3))
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: NegarColors.chipBg,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(c,
-                      style: const TextStyle(
-                          fontSize: 12, color: NegarColors.dark)),
-                ),
-              if (cats.isEmpty && product.brand.isEmpty)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: NegarColors.chipBg,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: const Text('دسته‌بندی نشده',
-                      style:
-                          TextStyle(fontSize: 12, color: NegarColors.muted)),
-                ),
-            ],
-          ),
+              ],
+            ),
+          ],
           const SizedBox(height: 8),
           Text(product.name,
               style: const TextStyle(
-                  fontSize: 19, fontWeight: FontWeight.w800, height: 1.6)),
+                  fontSize: 19, fontWeight: FontWeight.bold, height: 1.6)),
           if (product.subtitle.isNotEmpty) ...[
             const SizedBox(height: 2),
             Text(product.subtitle,
@@ -626,53 +857,422 @@ class _TitleBox extends StatelessWidget {
               ],
             ),
           ],
+          // Rating / reviews / Q&A meta (formerly its own box below).
+          const SizedBox(height: 10),
+          const Divider(height: 1, color: NegarColors.cardBorder),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              const Icon(Icons.star, size: 18, color: NegarColors.star),
+              const SizedBox(width: 4),
+              Text(
+                product.rating > 0
+                    ? '${product.rating} (امتیاز ${product.ratingCount} کاربر)'
+                    : 'بدون امتیاز',
+                style: const TextStyle(
+                    fontSize: 12.5, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(width: 12),
+              Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: onReviewsTap,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.chat_bubble_outline,
+                          size: 16, color: NegarColors.muted),
+                      const SizedBox(width: 4),
+                      Text(
+                        product.ratingCount > 0
+                            ? '${product.ratingCount} دیدگاه'
+                            : 'دیدگاه‌ها',
+                        style: const TextStyle(
+                            fontSize: 12.5, color: NegarColors.muted),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const Spacer(),
+              Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: onQnaTap,
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.help_outline,
+                          size: 16, color: NegarColors.muted),
+                      SizedBox(width: 4),
+                      Text('پرسش و پاسخ',
+                          style: TextStyle(
+                              fontSize: 12.5, color: NegarColors.muted)),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
   }
 }
 
-// ─── Comments meta (.product-comments-meta) ──────────────────────────────────
+// ─── Product introduction + how-to-use (below the title box) ─────────────────
 
-class _CommentsMeta extends StatelessWidget {
-  const _CommentsMeta({required this.product});
+class _IntroBox extends StatelessWidget {
+  const _IntroBox({required this.product});
   final Product product;
+
+  @override
+  Widget build(BuildContext context) {
+    final intro = negarStripHtml(product.intro);
+    final usage = negarStripHtml(product.usage);
+    return Container(
+      decoration: negarCardDecoration(),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.article_outlined,
+                  size: 18, color: NegarColors.brand),
+              SizedBox(width: 6),
+              Text('معرفی کالا',
+                  style:
+                      TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+            ],
+          ),
+          if (intro.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(intro,
+                style: const TextStyle(fontSize: 13.5, height: 1.9)),
+          ],
+          if (intro.isNotEmpty && usage.isNotEmpty)
+            const Divider(height: 20, thickness: 0.5),
+          if (usage.isNotEmpty) ...[
+            const Row(
+              children: [
+                Icon(Icons.menu_book_outlined,
+                    size: 16, color: NegarColors.brandDark),
+                SizedBox(width: 6),
+                Text('روش استفاده',
+                    style: TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w700)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(usage,
+                style: const TextStyle(
+                    fontSize: 13.5,
+                    height: 1.9,
+                    color: NegarColors.muted)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Technical specs + seller info (below the title box) ────────────────────
+
+class _TechSpecsBox extends StatelessWidget {
+  const _TechSpecsBox({required this.product});
+  final Product product;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = product;
+    return Container(
+      decoration: negarCardDecoration(),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.list_alt_outlined,
+                  size: 18, color: NegarColors.brand),
+              SizedBox(width: 6),
+              Text('مشخصات کالا',
+                  style:
+                      TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (p.sku.isNotEmpty)
+            _MetaRow(
+                icon: Icons.tag_outlined, title: 'کد کالا:', value: p.sku),
+          for (final e in p.attributes.entries)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 110,
+                    child: Text('${e.key}',
+                        style: const TextStyle(
+                            fontSize: 12.5, color: NegarColors.muted)),
+                  ),
+                  Expanded(
+                    child: Text('${e.value}',
+                        style: const TextStyle(
+                            fontSize: 12.5, fontWeight: FontWeight.w600)),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SellerBox extends StatelessWidget {
+  const _SellerBox({required this.product});
+  final Product product;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = product;
+    return Container(
+      decoration: negarCardDecoration(),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.store_outlined,
+                  size: 18, color: NegarColors.brand),
+              SizedBox(width: 6),
+              Text('اطلاعات فروشنده',
+                  style:
+                      TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (p.vendorName.isNotEmpty)
+            _MetaRow(
+                icon: Icons.store_outlined,
+                title: 'فروشنده:',
+                value: p.vendorName),
+          if (p.salesCount > 0)
+            _MetaRow(
+              icon: Icons.trending_up_outlined,
+              title: '',
+              value:
+                  '${p.salesCount > 50 ? '+50' : p.salesCount} فروش موفق',
+              valueColor: NegarColors.muted,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Quantity stepper shown once the product is in the cart ─────────────────
+
+// ─── Terms & conditions (below payment methods; WP-configurable) ────────────
+
+class _TermsBox extends StatelessWidget {
+  const _TermsBox({required this.config});
+  final TermsConfig config;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       decoration: negarCardDecoration(),
-      padding:
-          const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.policy_outlined,
+                  size: 18, color: NegarColors.brand),
+              const SizedBox(width: 6),
+              Text(config.displayTitle,
+                  style: const TextStyle(
+                      fontSize: 14, fontWeight: FontWeight.w700)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          for (var i = 0; i < config.items.length; i++) ...[
+            if (i > 0) const SizedBox(height: 6),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 6,
+                  height: 6,
+                  margin: const EdgeInsets.only(top: 7),
+                  decoration: const BoxDecoration(
+                    color: NegarColors.brand,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(config.items[i],
+                      style: const TextStyle(
+                          fontSize: 12.5,
+                          color: NegarColors.dark,
+                          height: 1.6)),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Payment methods (below seller info) ─────────────────────────────────────
+
+class _PaymentMethodsBox extends StatelessWidget {
+  const _PaymentMethodsBox({required this.gateways});
+  final AsyncValue<List<PaymentGateway>> gateways;
+
+  static IconData _iconFor(String id) => switch (id) {
+        'cod' => Icons.point_of_sale_outlined,
+        'bacs' => Icons.credit_card_outlined,
+        'cheque' => Icons.description_outlined,
+        _ => Icons.payments_outlined,
+      };
+
+  static String _descriptionFor(PaymentGateway g) {
+    if (g.description.isNotEmpty) return g.description;
+    return switch (g.id) {
+      'cod' => 'پرداخت هنگام تحویل کالا',
+      'bacs' => 'واریز کارت به کارت پس از ثبت سفارش',
+      'cheque' => 'پرداخت با چک',
+      _ => '',
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: negarCardDecoration(),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.payments_outlined,
+                  size: 18, color: NegarColors.brand),
+              SizedBox(width: 6),
+              Text('روش پرداخت',
+                  style:
+                      TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          gateways.when(
+            loading: () => const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+            error: (_, __) => const SizedBox.shrink(),
+            data: (list) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < list.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 10),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(_iconFor(list[i].id),
+                          size: 20, color: NegarColors.brandDark),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                                list[i].title.isNotEmpty
+                                    ? list[i].title
+                                    : list[i].id,
+                                style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600)),
+                            if (_descriptionFor(list[i]).isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(_descriptionFor(list[i]),
+                                  style: const TextStyle(
+                                      fontSize: 12,
+                                      color: NegarColors.muted,
+                                      height: 1.6)),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CartStepper extends StatelessWidget {
+  const _CartStepper(
+      {required this.qty,
+      required this.onAdd,
+      required this.onRemove,
+      this.height = 52});
+  final int qty;
+  final VoidCallback onAdd;
+  final VoidCallback onRemove;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: height,
+      decoration: BoxDecoration(
+        color: NegarColors.brandSoft,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: NegarColors.cardBorder),
+      ),
       child: Row(
         children: [
-          const Icon(Icons.star, size: 18, color: NegarColors.star),
-          const SizedBox(width: 4),
-          Text(
-            product.rating > 0
-                ? '${product.rating} (امتیاز ${product.ratingCount} کاربر)'
-                : 'بدون امتیاز',
-            style: const TextStyle(
-                fontSize: 12.5, fontWeight: FontWeight.w600),
+          IconButton(
+            tooltip: 'کم کردن',
+            icon: const Icon(Icons.remove, color: NegarColors.brandDark),
+            onPressed: onRemove,
           ),
-          const SizedBox(width: 12),
-          const Icon(Icons.chat_bubble_outline,
-              size: 16, color: NegarColors.muted),
-          const SizedBox(width: 4),
-          Text(
-            product.ratingCount > 0
-                ? '${product.ratingCount} دیدگاه'
-                : 'دیدگاه‌ها',
-            style: const TextStyle(
-                fontSize: 12.5, color: NegarColors.muted),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text('$qty',
+                    style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: NegarColors.dark)),
+                const Text('عدد در سبد',
+                    style:
+                        TextStyle(fontSize: 10, color: NegarColors.muted)),
+              ],
+            ),
           ),
-          const Spacer(),
-          const Icon(Icons.help_outline,
-              size: 16, color: NegarColors.muted),
-          const SizedBox(width: 4),
-          const Text('پرسش و پاسخ',
-              style:
-                  TextStyle(fontSize: 12.5, color: NegarColors.muted)),
+          IconButton(
+            tooltip: 'افزودن',
+            icon: const Icon(Icons.add, color: NegarColors.brandDark),
+            onPressed: onAdd,
+          ),
         ],
       ),
     );
@@ -685,10 +1285,14 @@ class _CartBox extends StatelessWidget {
   const _CartBox(
       {required this.product,
       required this.onAdd,
+      this.onRemove,
+      this.qtyInCart = 0,
       this.currency = '',
       this.compact = false});
   final Product product;
   final VoidCallback onAdd;
+  final VoidCallback? onRemove;
+  final int qtyInCart;
   final String currency;
   final bool compact;
 
@@ -703,25 +1307,6 @@ class _CartBox extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (p.vendorName.isNotEmpty)
-            _MetaRow(
-                icon: Icons.store_outlined,
-                title: 'فروشنده:',
-                value: p.vendorName),
-          if (p.sku.isNotEmpty)
-            _MetaRow(icon: Icons.tag_outlined, title: 'کد کالا:', value: p.sku),
-          if (p.salesCount > 0)
-            _MetaRow(
-              icon: Icons.trending_up_outlined,
-              title: '',
-              value:
-                  '${p.salesCount > 50 ? '+50' : p.salesCount} فروش موفق',
-              valueColor: NegarColors.muted,
-            ),
-          if (p.vendorName.isNotEmpty ||
-              p.sku.isNotEmpty ||
-              p.salesCount > 0)
-            const Divider(height: 20),
           // .product-single-addtocart-placeholder — price block
           const Text('قیمت:',
               style:
@@ -826,16 +1411,24 @@ class _CartBox extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          SizedBox(
-            height: 54,
-            width: double.infinity,
-            child: StyledButton(
-              label: p.inStock ? 'افزودن به سبد خرید' : 'ناموجود',
-              icon: Icons.shopping_cart_outlined,
-              fontSize: 15,
-              onPressed: p.inStock ? onAdd : null,
+          if (qtyInCart > 0)
+            _CartStepper(
+              qty: qtyInCart,
+              height: 54,
+              onAdd: onAdd,
+              onRemove: onRemove ?? () {},
+            )
+          else
+            SizedBox(
+              height: 54,
+              width: double.infinity,
+              child: StyledButton(
+                label: p.inStock ? 'افزودن به سبد خرید' : 'ناموجود',
+                icon: Icons.shopping_cart_outlined,
+                fontSize: 15,
+                onPressed: p.inStock ? onAdd : null,
+              ),
             ),
-          ),
           if (p.clubPoints > 0) ...[
             const SizedBox(height: 8),
             Row(
@@ -1065,20 +1658,33 @@ class _TabsSection extends StatelessWidget {
   const _TabsSection(
       {required this.product,
       required this.reviewsAsync,
-      required this.productId});
+      required this.productId,
+      this.reviewsTileKey,
+      this.qnaTileKey,
+      this.reviewsTileController,
+      this.qnaTileController});
   final Product product;
   final AsyncValue<List<ProductReview>> reviewsAsync;
   final int productId;
+  final Key? reviewsTileKey;
+  final Key? qnaTileKey;
+  final ExpansibleController? reviewsTileController;
+  final ExpansibleController? qnaTileController;
 
   @override
   Widget build(BuildContext context) {
     final desc = negarStripHtml(product.description);
     return Container(
       decoration: negarCardDecoration(),
-      child: Column(
-        children: [
-          _AccTile(
-            title: 'توضیحات محصول',
+      // ExpansionTile headers below build ListTiles; without this
+      // Material they would paint under the decoration above and
+      // trigger the ListTile ink-splash assertion.
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          children: [
+            _AccTile(
+              title: 'توضیحات محصول',
             icon: Icons.description_outlined,
             initiallyOpen: true,
             child: desc.isEmpty
@@ -1091,43 +1697,8 @@ class _TabsSection extends StatelessWidget {
           ),
           const Divider(height: 1),
           _AccTile(
-            title: 'مشخصات فنی',
-            icon: Icons.list_alt_outlined,
-            child: product.attributes.isEmpty
-                ? const Text('مشخصاتی ثبت نشده است.',
-                    style: TextStyle(
-                        fontSize: 13, color: NegarColors.muted))
-                : Column(
-                    children: product.attributes.entries
-                        .map((e) => Padding(
-                              padding:
-                                  const EdgeInsets.only(bottom: 8),
-                              child: Row(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.start,
-                                children: [
-                                  SizedBox(
-                                    width: 110,
-                                    child: Text('${e.key}',
-                                        style: const TextStyle(
-                                            fontSize: 12.5,
-                                            color: NegarColors.muted)),
-                                  ),
-                                  Expanded(
-                                    child: Text('${e.value}',
-                                        style: const TextStyle(
-                                            fontSize: 12.5,
-                                            fontWeight:
-                                                FontWeight.w600)),
-                                  ),
-                                ],
-                              ),
-                            ))
-                        .toList(),
-                  ),
-          ),
-          const Divider(height: 1),
-          _AccTile(
+            tileKey: reviewsTileKey,
+            controller: reviewsTileController,
             title: 'نظرات کاربران',
             icon: Icons.rate_review_outlined,
             child: Column(
@@ -1170,16 +1741,19 @@ class _TabsSection extends StatelessWidget {
             ),
           ),
           const Divider(height: 1),
-          const _AccTile(
-            title: 'پرسش و پاسخ',
-            icon: Icons.help_outline,
-            child: Text(
-              'پرسش خود را درباره این کالا ثبت کنید تا فروشنده پاسخ دهد.',
-              style:
-                  TextStyle(fontSize: 13, color: NegarColors.muted),
+            _AccTile(
+              tileKey: qnaTileKey,
+              controller: qnaTileController,
+              title: 'پرسش و پاسخ',
+              icon: Icons.help_outline,
+              child: Text(
+                'پرسش خود را درباره این کالا ثبت کنید تا فروشنده پاسخ دهد.',
+                style:
+                    TextStyle(fontSize: 13, color: NegarColors.muted),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1190,15 +1764,21 @@ class _AccTile extends StatelessWidget {
       {required this.title,
       required this.child,
       this.icon,
-      this.initiallyOpen = false});
+      this.initiallyOpen = false,
+      this.tileKey,
+      this.controller});
   final String title;
   final Widget child;
   final IconData? icon;
   final bool initiallyOpen;
+  final Key? tileKey;
+  final ExpansibleController? controller;
 
   @override
   Widget build(BuildContext context) {
     return ExpansionTile(
+      key: tileKey,
+      controller: controller,
       initiallyExpanded: initiallyOpen,
       leading:
           icon != null ? Icon(icon, color: NegarColors.brand) : null,
@@ -1323,9 +1903,15 @@ class _RelatedSection extends ConsumerWidget {
 
 class _StickyBuyBar extends StatelessWidget {
   const _StickyBuyBar(
-      {required this.product, required this.onAdd, this.currency = ''});
+      {required this.product,
+      required this.onAdd,
+      this.onRemove,
+      this.qtyInCart = 0,
+      this.currency = ''});
   final Product product;
   final VoidCallback onAdd;
+  final VoidCallback? onRemove;
+  final int qtyInCart;
   final String currency;
 
   @override
@@ -1352,18 +1938,25 @@ class _StickyBuyBar extends StatelessWidget {
           12, 10, 12, 10 + MediaQuery.viewPaddingOf(context).bottom),
       child: Row(
         children: [
-          // Add-to-cart takes three quarters of the bottom bar (right in RTL).
+          // Add-to-cart takes three quarters of the bottom bar (right in RTL);
+          // once in the cart it is replaced by the quantity stepper.
           Expanded(
             flex: 3,
-            child: SizedBox(
-              height: 52,
-              child: StyledButton(
-                label: 'افزودن به سبد خرید',
-                icon: Icons.shopping_cart_outlined,
-                fontSize: 15,
-                onPressed: onAdd,
-              ),
-            ),
+            child: qtyInCart > 0
+                ? _CartStepper(
+                    qty: qtyInCart,
+                    onAdd: onAdd,
+                    onRemove: onRemove ?? () {},
+                  )
+                : SizedBox(
+                    height: 52,
+                    child: StyledButton(
+                      label: 'افزودن به سبد خرید',
+                      icon: Icons.shopping_cart_outlined,
+                      fontSize: 15,
+                      onPressed: onAdd,
+                    ),
+                  ),
           ),
           const SizedBox(width: 12),
           // Price quarter on the left: black main price, with the discount

@@ -1,15 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api_client.dart';
+import '../models/blog_post.dart';
 import '../models/customer.dart';
 import '../models/landing.dart';
+import '../models/notification.dart';
 import '../models/order.dart';
 import '../models/product.dart';
 import '../models/store_config.dart';
 import '../models/user.dart';
 import '../services/auth_service.dart';
+import '../services/blog_service.dart';
 import '../services/catalog_service.dart';
 import '../services/checkout_service.dart';
+import '../services/notifications_service.dart';
 import '../services/orders_service.dart';
 import '../services/store_service.dart';
 
@@ -178,4 +182,74 @@ final orderStatusesProvider =
 
 final customerProvider = FutureProvider<Customer?>((ref) async {
   return ref.watch(customerServiceProvider).getCustomer();
+});
+
+final notificationsServiceProvider = Provider<NotificationsService>(
+    (ref) => NotificationsService(ref.watch(apiClientProvider)));
+
+/// In-app notifications list; loads on creation so the Home bell badge
+/// is ready without opening the notifications page first.
+class NotificationsNotifier
+    extends StateNotifier<AsyncValue<List<AppNotification>>> {
+  NotificationsNotifier(this._service) : super(const AsyncLoading()) {
+    refresh();
+  }
+  final NotificationsService _service;
+
+  Future<void> refresh() async {
+    try {
+      state = AsyncData(await _service.getNotifications());
+    } catch (e, st) {
+      state = AsyncError(e, st);
+    }
+  }
+
+  Future<void> markRead(int id) async {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncData([
+      for (final n in current) n.id == id ? n.copyWith(isRead: true) : n,
+    ]);
+    try {
+      await _service.markRead(id);
+    } catch (_) {
+      // Local state already updated; server sync is best-effort.
+    }
+  }
+
+  Future<void> markAllRead() async {
+    final current = state.valueOrNull;
+    if (current == null || current.every((n) => n.isRead)) return;
+    state = AsyncData([
+      for (final n in current) n.copyWith(isRead: true),
+    ]);
+    try {
+      await _service.markAllRead();
+    } catch (_) {
+      // Local state already updated; server sync is best-effort.
+    }
+  }
+}
+
+final notificationsProvider = StateNotifierProvider<NotificationsNotifier,
+    AsyncValue<List<AppNotification>>>(
+    (ref) => NotificationsNotifier(ref.watch(notificationsServiceProvider)));
+
+final unreadNotificationsProvider = Provider<int>((ref) {
+  final list = ref.watch(notificationsProvider).valueOrNull;
+  if (list == null) return 0;
+  return list.where((n) => !n.isRead).length;
+});
+
+final blogServiceProvider = Provider<BlogService>(
+    (ref) => BlogService(ref.watch(apiClientProvider)));
+
+/// Latest WordPress posts for the Home bottom blog rail.
+final blogPostsProvider = FutureProvider<List<BlogPost>>((ref) async {
+  return ref.watch(blogServiceProvider).getPosts(perPage: 10);
+});
+
+final blogPostProvider =
+    FutureProvider.family<BlogPost?, int>((ref, id) async {
+  return ref.watch(blogServiceProvider).getPost(id);
 });

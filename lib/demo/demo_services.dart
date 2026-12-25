@@ -2,15 +2,19 @@ import '../config/bundled_config.dart';
 import '../core/api_client.dart';
 import '../models/auth_result.dart';
 import '../models/cart.dart';
+import '../models/blog_post.dart';
 import '../models/customer.dart';
 import '../models/landing.dart';
+import '../models/notification.dart';
 import '../models/order.dart';
 import '../models/product.dart';
 import '../models/store_config.dart';
 import '../models/user.dart';
 import '../services/auth_service.dart';
 import '../services/catalog_service.dart';
+import '../services/blog_service.dart';
 import '../services/checkout_service.dart';
+import '../services/notifications_service.dart';
 import '../services/orders_service.dart';
 import '../services/store_service.dart';
 import 'demo_data.dart';
@@ -234,6 +238,64 @@ class DemoOrdersService extends OrdersService {
   @override
   Future<Map<String, String>> getStatuses() =>
       _demoDelay(Map<String, String>.from(demoOrderStatuses), 200);
+}
+
+class DemoNotificationsService extends NotificationsService {
+  DemoNotificationsService([List<AppNotification>? initial])
+      : _notifications =
+            List<AppNotification>.from(initial ?? demoNotifications),
+        super(_NoopApiClientFactory.create());
+
+  final List<AppNotification> _notifications;
+
+  @override
+  Future<List<AppNotification>> getNotifications() =>
+      _demoDelay(List<AppNotification>.from(_notifications), 250);
+
+  @override
+  Future<void> markRead(int id) async {
+    final i = _notifications.indexWhere((n) => n.id == id);
+    if (i >= 0) _notifications[i] = _notifications[i].copyWith(isRead: true);
+  }
+
+  @override
+  Future<void> markAllRead() async {
+    for (var i = 0; i < _notifications.length; i++) {
+      _notifications[i] = _notifications[i].copyWith(isRead: true);
+    }
+  }
+}
+
+class DemoBlogService extends BlogService {
+  DemoBlogService() : super(_NoopApiClientFactory.create());
+
+  @override
+  Future<List<BlogPost>> getPosts(
+      {int page = 1, int perPage = 10, String? search}) async {
+    var list = List<BlogPost>.from(demoBlogPosts);
+    if (search != null && search.trim().isNotEmpty) {
+      final q = search.trim();
+      list = list
+          .where((p) =>
+              p.title.contains(q) ||
+              p.excerpt.contains(q) ||
+              p.content.contains(q))
+          .toList();
+    }
+    final start = (page - 1) * perPage;
+    if (start >= list.length) return _demoDelay(const []);
+    final end = (start + perPage).clamp(0, list.length);
+    return _demoDelay(list.sublist(start, end), 300);
+  }
+
+  @override
+  Future<BlogPost?> getPost(int id) async {
+    try {
+      return _demoDelay(demoBlogPosts.firstWhere((p) => p.id == id), 300);
+    } catch (_) {
+      return _demoDelay(null, 300);
+    }
+  }
 }
 
 class DemoCustomerService extends CustomerService {

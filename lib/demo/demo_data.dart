@@ -1,5 +1,7 @@
+import '../models/blog_post.dart';
 import '../models/customer.dart';
 import '../models/landing.dart';
+import '../models/notification.dart';
 import '../models/order.dart';
 import '../models/product.dart';
 import '../models/store_config.dart';
@@ -218,6 +220,8 @@ final List<Product> demoProducts = [
     shortDescription: 'مرطوب‌کننده روزانه — نسخه نمایشی',
     categoryIds: [1], relatedIds: [102, 103],
     sku: 'ALOE-101', brand: 'آلوئه‌لند', subtitle: 'مناسب پوست خشک و حساس',
+    intro: 'کرم مرطوب‌کننده آلوئه‌ورا با عصاره طبیعی آلوئه‌ورا، رطوبت پوست را حفظ کرده و خشکی آن را کاهش می‌دهد. (نمایشی)',
+    usage: 'مقدار کمی از کرم را صبح و شب روی پوست تمیز صورت و گردن بمالید و به‌آرامی ماساژ دهید. (نمایشی)',
     vendorName: 'فروشگاه نمونه', vendorUrl: '#', salesCount: 132,
     shippingTime: '۳ روز کاری', clubPoints: 15,
     categoryNames: ['مراقبت شخصی'],
@@ -372,8 +376,16 @@ final List<ProductReview> demoReviews = [
 ];
 
 final List<PaymentGateway> demoGateways = const [
-  PaymentGateway(id: 'cod', title: 'پرداخت در محل (نمایشی)', enabled: true),
-  PaymentGateway(id: 'bacs', title: 'کارت به کارت (نمایشی)', enabled: true),
+  PaymentGateway(
+      id: 'cod',
+      title: 'پرداخت در محل (نمایشی)',
+      description: 'هزینه سفارش را هنگام تحویل کالا به پیک پرداخت می‌کنید.',
+      enabled: true),
+  PaymentGateway(
+      id: 'bacs',
+      title: 'کارت به کارت (نمایشی)',
+      description: 'پس از ثبت سفارش، مبلغ را کارت به کارت واریز می‌کنید.',
+      enabled: true),
 ];
 
 final List<ShippingRate> demoShippingRates = const [
@@ -392,6 +404,72 @@ final List<OrderSummary> demoOrders = [
   const OrderSummary(id: 9001, number: '9001', status: 'completed', total: 520000, date: '۱۴۰۳/۰۸/۰۱', itemCount: 2),
   const OrderSummary(id: 9002, number: '9002', status: 'processing', total: 890000, date: '۱۴۰۳/۰۸/۰۵', itemCount: 1),
   const OrderSummary(id: 9003, number: '9003', status: 'pending', total: 334000, date: '۱۴۰۳/۰۸/۰۸', itemCount: 3),
+];
+
+final List<BlogPost> demoBlogPosts = const [
+  BlogPost(
+    id: 201,
+    title: 'روتین مراقبت پوستی در فصل جدید',
+    slug: 'new-season-care-routine',
+    excerpt: 'مراحل ساده مراقبت روزانه برای پوستی شاداب و مرطوب در فصل جدید.',
+    content:
+        'برای داشتن پوستی شاداب، روز را با یک شوینده ملایم شروع کنید، بعد مرطوب‌کننده بزنید و در طول روز حتماً ضدآفتاب استفاده کنید. شب‌ها هم پوست را از آلودگی و آرایش پاک کنید تا نفس بکشد. (متن نمایشی)',
+    date: '۱۴۰۳/۰۸/۱۲',
+    image: kDemoAssetImage,
+    author: 'تیم روم به دیوار',
+    categories: ['مجله'],
+  ),
+  BlogPost(
+    id: 202,
+    title: 'چطور مرطوب‌کننده مناسب نوع پوست‌مان را انتخاب کنیم؟',
+    slug: 'choose-moisturizer',
+    excerpt: 'پوست خشک، چرب یا حساس دارید؟ مواد مؤثره را با نوع پوست‌تان هماهنگ کنید.',
+    content:
+        'برای پوست خشک سراغ ترکیبات آبرسان مثل هیالورونیک اسید بروید و برای پوست چرب بافت‌های ژلی سبک را انتخاب کنید. پوست‌های حساس هم به محصولات بدون عطر واکنش بهتری نشان می‌دهند. (متن نمایشی)',
+    date: '۱۴۰۳/۰۸/۰۵',
+    image: kDemoAssetImage,
+    author: 'تیم روم به دیوار',
+    categories: ['مجله'],
+  ),
+  BlogPost(
+    id: 203,
+    title: 'خبر فروشگاه: ارسال سریع‌تر سفارش‌ها در این ماه',
+    slug: 'faster-delivery-news',
+    excerpt: 'سفارش‌های این ماه در روزهای کاری حداکثر ظرف ۲۴ ساعت ارسال می‌شوند.',
+    content:
+        'با تقویت تیم بسته‌بندی، بیشتر سفارش‌ها در اولین روز کاری آماده و ارسال می‌شوند. زمان دقیق آماده‌سازی هر محصول روی صفحه آن نوشته شده است. (متن نمایشی)',
+    date: '۱۴۰۳/۰۷/۲۸',
+    image: kDemoAssetImage,
+    author: 'تیم روم به دیوار',
+    categories: ['خبرها'],
+  ),
+];
+
+final List<AppNotification> demoNotifications = [
+  const AppNotification(
+    id: 1,
+    title: 'تخفیف ویژه اپلیکیشن',
+    body: '۱۰٪ تخفیف روی سفارش بالای ۵۰۰ هزار تومان، فقط امروز. (نمایشی)',
+    date: 'امروز',
+    type: 'promo',
+    link: '/search?on_sale=1',
+  ),
+  const AppNotification(
+    id: 2,
+    title: 'سفارش 9002 در حال پردازش است',
+    body: 'سفارش شما آماده‌سازی شده و به‌زودی ارسال می‌شود. (نمایشی)',
+    date: 'امروز',
+    type: 'order',
+    link: '/orders/9002',
+  ),
+  const AppNotification(
+    id: 3,
+    title: 'خوش آمدید',
+    body: 'به فروشگاه روم به دیوار خوش آمدید. خریدی محرمانه و امن داشته باشید. (نمایشی)',
+    date: 'دیروز',
+    isRead: true,
+    type: 'info',
+  ),
 ];
 
 const OrderDetail demoOrderDetail = OrderDetail(

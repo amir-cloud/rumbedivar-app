@@ -133,10 +133,68 @@ class AppearanceConfig {
   }
 }
 
+/// Terms & conditions shown on the product page (GET /config → terms).
+/// Admin-editable in WP (Rumbedivar → Terms); missing block = defaults.
+class TermsConfig {
+  final bool enabled;
+  final String title;
+  final List<String> items;
+
+  static const String defaultTitle = 'شرایط و قوانین';
+  static const List<String> defaultItems = [
+    'امکان بازگشت کالا تا ۷ روز پس از تحویل در صورت انطباق نداشتن با سفارش',
+    'ارسال سفارش‌ها بین ۲۴ تا ۴۸ ساعت کاری انجام می‌شود',
+    'پرداخت امن و امکان پرداخت در محل برای سفارش‌های واجد شرایط',
+    'در صورت بروز مشکل در سفارش، پشتیبانی پاسخ‌گو است',
+  ];
+
+  const TermsConfig(
+      {this.enabled = true,
+      this.title = defaultTitle,
+      this.items = defaultItems});
+
+  /// Title to actually display (falls back when admin cleared it).
+  String get displayTitle => title.trim().isNotEmpty ? title : defaultTitle;
+
+  factory TermsConfig.fromJson(Map<String, dynamic> json) {
+    final data = json['data'] is Map<String, dynamic>
+        ? json['data'] as Map<String, dynamic>
+        : json;
+    final t =
+        data['terms'] is Map ? data['terms'] as Map : const <String, dynamic>{};
+    bool flag(dynamic v, bool fallback) {
+      if (v is bool) return v;
+      if (v is num) return v != 0;
+      if (v is String) {
+        final s = v.toLowerCase();
+        if (s == '1' || s == 'true' || s == 'yes') return true;
+        if (s == '0' || s == 'false' || s == 'no') return false;
+      }
+      return fallback;
+    }
+
+    final rawTitle = (t['title'] ?? '').toString().trim();
+    List<String> items = defaultItems;
+    final rawItems = t['items'];
+    if (rawItems is List) {
+      items = rawItems
+          .map((e) => e.toString().trim())
+          .where((s) => s.isNotEmpty)
+          .toList();
+    }
+    return TermsConfig(
+      enabled: flag(t['enabled'], true),
+      title: rawTitle.isNotEmpty ? rawTitle : defaultTitle,
+      items: items,
+    );
+  }
+}
+
 class AppConfig {
   final bool enableRegistration;
   final bool orderNotesEnabled;
   final AppearanceConfig appearance;
+  final TermsConfig terms;
   final Map<String, bool> apiToggles;
   final Map<String, bool> filterFlags;
 
@@ -144,6 +202,7 @@ class AppConfig {
     this.enableRegistration = true,
     this.orderNotesEnabled = true,
     this.appearance = const AppearanceConfig(),
+    this.terms = const TermsConfig(),
     this.apiToggles = const {},
     this.filterFlags = const {},
   });
@@ -214,6 +273,7 @@ class AppConfig {
               true,
           true),
       appearance: AppearanceConfig.fromJson(data),
+      terms: TermsConfig.fromJson(data),
       apiToggles: toggles,
       filterFlags: filters,
     );

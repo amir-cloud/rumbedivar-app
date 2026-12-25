@@ -211,6 +211,25 @@ class StyledField {
     };
   }
 
+  /// Effective border color of the field on [s]: the outline color where
+  /// the style draws a border, otherwise its fill/surface color. Used to
+  /// match accents sitting beside the field (e.g. the Home bell).
+  static Color borderColor(InputStyle s, ColorScheme scheme) {
+    return switch (s) {
+      InputStyle.current => scheme.outlineVariant,
+      InputStyle.minimal => scheme.outlineVariant,
+      InputStyle.filled => _fill,
+      InputStyle.outlined => _borderGrey,
+      InputStyle.accent => _brand,
+      InputStyle.glass => Colors.white.withValues(alpha: 0.8),
+      InputStyle.pill => _fill,
+      InputStyle.dark => _darkBorder,
+      InputStyle.gradient => _brand,
+      InputStyle.compact => _fill,
+      InputStyle.editorial => _borderGrey,
+    };
+  }
+
   /// Wraps [field] in the style's own surface for structural styles
   /// (glass, dark, gradient). Identity for everything else.
   static Widget wrap(InputStyle s, Widget field) {

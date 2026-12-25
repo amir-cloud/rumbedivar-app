@@ -11,12 +11,14 @@ import 'core/page_transitions.dart';
 import 'core/router_support.dart';
 import 'demo/demo_services.dart';
 import 'providers/app_providers.dart';
+import 'screens/blog_post_page.dart';
 import 'screens/cart_page.dart';
 import 'screens/catalog_page.dart';
 import 'screens/category_products_page.dart';
 import 'screens/checkout_page.dart';
 import 'screens/home_page.dart';
 import 'screens/login_page.dart';
+import 'screens/notifications_page.dart';
 import 'screens/onboarding_page.dart';
 import 'screens/order_detail_page.dart';
 import 'screens/orders_page.dart';
@@ -186,6 +188,13 @@ GoRouter createRouter(AuthState authState, {String initialLocation = '/splash'})
               child: const ProfilePage(),
             ),
           ),
+          GoRoute(
+            path: '/notifications',
+            pageBuilder: (context, state) => directionalSlidePage(
+              state: state,
+              child: const NotificationsPage(),
+            ),
+          ),
         ],
       ),
       GoRoute(
@@ -203,6 +212,23 @@ GoRouter createRouter(AuthState authState, {String initialLocation = '/splash'})
           return directionalSlidePage(
             state: state,
             child: ProductDetailPage(id: id),
+          );
+        },
+      ),
+      GoRoute(
+        path: '/blog/:id',
+        pageBuilder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null || id <= 0) {
+            return directionalSlidePage(
+              state: state,
+              child: const FriendlyErrorPage(
+                  message: 'نوشته یافت نشد', code: 'not_found'),
+            );
+          }
+          return directionalSlidePage(
+            state: state,
+            child: BlogPostPage(id: id),
           );
         },
       ),
@@ -264,6 +290,9 @@ void main() async {
       checkoutServiceProvider.overrideWithValue(DemoCheckoutService()),
       ordersServiceProvider.overrideWithValue(DemoOrdersService()),
       customerServiceProvider.overrideWithValue(DemoCustomerService()),
+      notificationsServiceProvider
+          .overrideWithValue(DemoNotificationsService()),
+      blogServiceProvider.overrideWithValue(DemoBlogService()),
     ],
   ];
   if (kDemoMode) {

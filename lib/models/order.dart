@@ -13,14 +13,22 @@ const List<String> offlineGatewayIds = ['cod', 'bacs', 'cheque'];
 class PaymentGateway {
   final String id;
   final String title;
+  final String description;
   final bool enabled;
   const PaymentGateway(
-      {required this.id, this.title = '', this.enabled = true});
+      {required this.id,
+      this.title = '',
+      this.description = '',
+      this.enabled = true});
 
   factory PaymentGateway.fromJson(Map<String, dynamic> j) =>
       PaymentGateway(
         id: (j['id'] ?? '').toString(),
         title: (j['title'] ?? j['method_title'] ?? j['id'] ?? '').toString(),
+        description: (j['description'] ?? '')
+            .toString()
+            .replaceAll(RegExp(r'<[^>]*>'), '')
+            .trim(),
         enabled: (j['enabled'] ?? true) != false,
       );
 

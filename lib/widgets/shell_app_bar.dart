@@ -94,6 +94,42 @@ class ShellAppBar extends ConsumerWidget implements PreferredSizeWidget {
         );
       case '/orders':
         return AppBar(title: const Text('سفارش‌ها'));
+      case '/notifications':
+        final unread = ref.watch(unreadNotificationsProvider);
+        return AppBar(
+          leading: IconButton(
+            tooltip: 'بازگشت',
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/home');
+              }
+            },
+          ),
+          title: const Text('پیام‌ها'),
+          actions: [
+            if (unread > 0)
+              Tooltip(
+                message: 'خواندن همه',
+                // Text first, icon after it (TextButton.icon would put
+                // the icon first, i.e. rightmost in RTL).
+                child: TextButton(
+                  onPressed: () =>
+                      ref.read(notificationsProvider.notifier).markAllRead(),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('خواندن همه'),
+                      SizedBox(width: 6),
+                      Icon(Icons.done_all, size: 20),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
       case '/profile':
         return AppBar(
           title: const Text('پروفایل'),

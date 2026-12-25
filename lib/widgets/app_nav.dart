@@ -49,6 +49,7 @@ class AppBottomNav extends ConsumerWidget {
     if (items.length < 2) return const SizedBox.shrink();
     var effectiveLocation = location;
     if (effectiveLocation == '/orders') effectiveLocation = '/profile';
+    if (effectiveLocation == '/notifications') effectiveLocation = '/home';
     if (effectiveLocation.startsWith('/category/')) effectiveLocation = '/catalog';
     var index = items.indexWhere((e) => e.route == effectiveLocation);
     if (index < 0) index = 0;

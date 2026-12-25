@@ -32,6 +32,9 @@ class Product {
   final String sku;
   final String brand;
   final String subtitle;
+  /// Product introduction + how-to-use text (WP product meta, optional).
+  final String intro;
+  final String usage;
   final String vendorName;
   final String vendorUrl;
   final int salesCount;
@@ -72,6 +75,8 @@ class Product {
     this.sku = '',
     this.brand = '',
     this.subtitle = '',
+    this.intro = '',
+    this.usage = '',
     this.vendorName = '',
     this.vendorUrl = '',
     this.salesCount = 0,
@@ -195,6 +200,17 @@ class Product {
       subtitle: (json['subtitle'] ??
               json['product_subtitle'] ??
               json['subtitle_text'] ??
+              '')
+          .toString(),
+      intro: (json['intro'] ??
+              json['product_intro'] ??
+              json['_rumbedivar_intro'] ??
+              '')
+          .toString(),
+      usage: (json['usage'] ??
+              json['usage_instructions'] ??
+              json['how_to_use'] ??
+              json['_rumbedivar_usage'] ??
               '')
           .toString(),
       vendorName: (vendorMap?['name'] ??

@@ -106,12 +106,12 @@ void main() {
       findsOneWidget,
     );
 
-    // Currency word comes before the number.
-    final price = tester.widget<Text>(find.text('تومان 80'));
+    // Price comes before the currency word.
+    final price = tester.widget<Text>(find.text('80 تومان'));
     expect(price.style!.fontWeight, FontWeight.w800);
 
     // Badge + old price sit above the main price; all at the bottom-left.
-    final priceTopLeft = tester.getTopLeft(find.text('تومان 80'));
+    final priceTopLeft = tester.getTopLeft(find.text('80 تومان'));
     final badgeTopLeft = tester.getTopLeft(find.text('٪20'));
     expect(badgeTopLeft.dy, lessThan(priceTopLeft.dy));
     expect(priceTopLeft.dx, lessThan(75)); // left half of the 150px card

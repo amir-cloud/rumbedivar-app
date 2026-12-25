@@ -8,6 +8,7 @@ import '../models/landing.dart';
 import '../models/product.dart';
 import '../providers/app_providers.dart';
 import '../widgets/ad_banner.dart';
+import '../widgets/blog_section.dart';
 import '../widgets/category_avatar_slider.dart';
 import '../widgets/home_section_slider.dart';
 import '../widgets/home_slider.dart';
@@ -18,6 +19,7 @@ import '../widgets/home_styles/home_style.dart';
 import '../widgets/home_styles/home_style_homes.dart';
 import '../widgets/home_styles/home_style_switcher.dart';
 import '../widgets/input_styles/input_style.dart';
+import '../widgets/notifications_bell.dart';
 import '../widgets/input_styles/styled_field.dart';
 
 /// Home / Landing (Issue #2 Step 2).
@@ -142,6 +144,8 @@ class _HomePageState extends ConsumerState<HomePage> {
         ref.invalidate(bootProvider);
         ref.invalidate(meProvider);
         ref.invalidate(saleProductsProvider);
+        ref.invalidate(notificationsProvider);
+        ref.invalidate(blogPostsProvider);
         await ref.read(bootProvider.future);
       },
       child: SingleChildScrollView(
@@ -150,7 +154,18 @@ class _HomePageState extends ConsumerState<HomePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _homeSearchField(inputStyle),
+            Row(
+              children: [
+                Expanded(child: _homeSearchField(inputStyle)),
+                const SizedBox(width: 8),
+                NotificationsBell(
+                  borderColor: StyledField.borderColor(
+                    inputStyle,
+                    Theme.of(context).colorScheme,
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 16),
             boot.when(
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -217,7 +232,17 @@ class _HomePageState extends ConsumerState<HomePage> {
                                 ? s.categories.isNotEmpty
                                 : s.hasProducts))
                     .toList();
-                if (slides.isEmpty && sections.isEmpty) return body;
+                if (slides.isEmpty && sections.isEmpty) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      body,
+                      const SizedBox(height: 16),
+                      BlogSection(
+                          onPostTap: (id) => context.push('/blog/$id')),
+                    ],
+                  );
+                }
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -275,6 +300,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                       const SizedBox(height: 16),
                     ],
                     body,
+                    const SizedBox(height: 16),
+                    BlogSection(
+                        onPostTap: (id) => context.push('/blog/$id')),
                   ],
                 );
               },
