@@ -27,8 +27,10 @@ import 'screens/order_detail_page.dart';
 import 'screens/orders_page.dart';
 import 'screens/otp_login_page.dart';
 import 'screens/product_detail_page.dart';
+import 'screens/product_reviews_page.dart';
 import 'screens/profile_page.dart';
 import 'screens/reviews_qa_page.dart';
+import 'screens/submit_review_page.dart';
 import 'screens/register_page.dart';
 import 'screens/search_page.dart';
 import 'screens/splash_page.dart';
@@ -244,6 +246,42 @@ GoRouter createRouter(AuthState authState, {String initialLocation = '/splash'})
           return directionalSlidePage(
             state: state,
             child: ProductDetailPage(id: id),
+          );
+        },
+      ),
+      GoRoute(
+        path: '/product/:id/reviews',
+        pageBuilder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null || id <= 0) {
+            return directionalSlidePage(
+              state: state,
+              child: const FriendlyErrorPage(
+                  message: 'محصول یافت نشد', code: 'not_found'),
+            );
+          }
+          final name = state.extra is String ? state.extra as String : '';
+          return directionalSlidePage(
+            state: state,
+            child: ProductReviewsPage(productId: id, productName: name),
+          );
+        },
+      ),
+      GoRoute(
+        path: '/product/:id/reviews/new',
+        pageBuilder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null || id <= 0) {
+            return directionalSlidePage(
+              state: state,
+              child: const FriendlyErrorPage(
+                  message: 'محصول یافت نشد', code: 'not_found'),
+            );
+          }
+          final name = state.extra is String ? state.extra as String : '';
+          return directionalSlidePage(
+            state: state,
+            child: SubmitReviewPage(productId: id, productName: name),
           );
         },
       ),

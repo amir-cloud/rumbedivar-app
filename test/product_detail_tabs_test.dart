@@ -191,6 +191,9 @@ void main() {
           .dy,
       lessThan(844),
     );
+    // The in-page submit form is gone; a view-all button replaces it.
+    expect(find.text('نظر خود را بنویسید...'), findsNothing);
+    expect(find.text('مشاهده همه دیدگاه‌ها'), findsOneWidget);
 
     // Scroll the lazy ListView until the tabs card is built.
     for (var i = 0; i < 6 && find.text('توضیحات محصول').evaluate().isEmpty; i++) {
