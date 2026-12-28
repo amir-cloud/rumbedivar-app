@@ -221,8 +221,35 @@ class DemoOrdersService extends OrdersService {
     try {
       final s = _orders.firstWhere((o) => o.id == id);
       return _demoDelay(
-          OrderDetail(id: s.id, number: s.number, status: s.status,
-              total: s.total, date: s.date, paymentMethod: 'پرداخت در محل (نمایشی)'),
+          OrderDetail(
+            id: s.id,
+            number: s.number,
+            status: s.status,
+            total: s.total,
+            date: s.date,
+            paymentMethod: 'پرداخت در محل (نمایشی)',
+            shipping: const OrderAddress(
+              firstName: 'کاربر',
+              lastName: 'نمایشی',
+              phone: '09120000000',
+              address1: 'خیابان ولیعصر، پلاک ۱۲، واحد ۳ (نمایشی)',
+              city: 'تهران',
+              postcode: '1234567890',
+              country: 'IR',
+            ),
+            shipment: OrderShipment(
+              status: deriveShipmentStatus(s.status),
+              method: 'پست پیشتاز (نمایشی)',
+            ),
+            transactions: [
+              OrderTransaction(
+                  type: 'created',
+                  date: s.date,
+                  amount: s.total,
+                  status: s.status,
+                  method: 'پرداخت در محل (نمایشی)'),
+            ],
+          ),
           300);
     } catch (_) {
       return _demoDelay(null, 300);

@@ -23,6 +23,9 @@ dependencies:
   flutter_map: ^8.4.0
   latlong2: ^0.10.1
   geolocator: ^14.0.2
+  pdf: ^3.12.0
+  path_provider: ^2.1.6
+  open_filex: ^4.7.0
 
 dev_dependencies:
   flutter_test:

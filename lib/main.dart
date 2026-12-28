@@ -24,6 +24,7 @@ import 'screens/login_page.dart';
 import 'screens/notifications_page.dart';
 import 'screens/onboarding_page.dart';
 import 'screens/order_detail_page.dart';
+import 'screens/order_invoice_page.dart';
 import 'screens/orders_page.dart';
 import 'screens/otp_login_page.dart';
 import 'screens/product_detail_page.dart';
@@ -324,6 +325,23 @@ GoRouter createRouter(AuthState authState, {String initialLocation = '/splash'})
           return directionalSlidePage(
             state: state,
             child: OrderDetailPage(id: id),
+          );
+        },
+      ),
+      GoRoute(
+        path: '/orders/:id/invoice',
+        pageBuilder: (context, state) {
+          final id = int.tryParse(state.pathParameters['id'] ?? '');
+          if (id == null || id <= 0) {
+            return directionalSlidePage(
+              state: state,
+              child: const FriendlyErrorPage(
+                  message: 'سفارش یافت نشد', code: 'not_found'),
+            );
+          }
+          return directionalSlidePage(
+            state: state,
+            child: OrderInvoicePage(id: id),
           );
         },
       ),

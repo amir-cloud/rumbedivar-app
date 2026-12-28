@@ -16,6 +16,7 @@ import '../services/auth_service.dart';
 import '../services/blog_service.dart';
 import '../services/catalog_service.dart';
 import '../services/checkout_service.dart';
+import '../services/geocoding_service.dart';
 import '../services/notifications_service.dart';
 import '../services/orders_service.dart';
 import '../services/store_service.dart';
@@ -167,6 +168,20 @@ final ordersServiceProvider = Provider<OrdersService>(
 
 final customerServiceProvider = Provider<CustomerService>(
     (ref) => CustomerService(ref.watch(apiClientProvider)));
+
+/// Reverse geocoding for the address picker. Neshan key comes from the
+/// server config (`maps.neshan_api_key`), then the NESHAN_API_KEY
+/// dart-define; empty key → keyless Nominatim fallback inside the service.
+final geocodingServiceProvider = Provider<GeocodingService>((ref) {
+  final fromConfig = ref.watch(bootProvider).maybeWhen(
+        data: (b) => b.config.maps.neshanApiKey,
+        orElse: () => '',
+      );
+  final key = fromConfig.isNotEmpty
+      ? fromConfig
+      : const String.fromEnvironment('NESHAN_API_KEY');
+  return GeocodingService(neshanApiKey: key);
+});
 
 final ordersProvider =
     FutureProvider<List<OrderSummary>>((ref) async {

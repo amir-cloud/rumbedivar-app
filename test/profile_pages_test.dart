@@ -128,6 +128,8 @@ void main() {
     // واحد is optional: plain label, no asterisk.
     expect(find.text('واحد'), findsOneWidget);
     expect(find.textContaining('کد پستی'), findsOneWidget);
+    // Neighborhood (محله) is auto-filled from the picked location.
+    expect(find.text('محله'), findsOneWidget);
     // Province placeholder is '-' and the address field shows an example.
     expect(find.text('-'), findsWidgets);
     expect(find.text('مثال: خیابان ،کوچه و جزئیات آدرس'), findsOneWidget);

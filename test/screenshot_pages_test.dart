@@ -294,7 +294,10 @@ void main() {
   testWidgets('orders list', (tester) async {
     await _pumpApp(tester, location: '/orders', loggedIn: true);
     await _pumpFrames(tester);
-    expect(find.textContaining(demoOrders.first.number), findsWidgets);
+    // Default tab is «جاری»; demoOrders.first (completed) sits in the
+    // delivered tab, so assert on a current order instead.
+    expect(find.textContaining('9002'), findsWidgets);
+    expect(find.textContaining('جاری'), findsWidgets);
     await _shot(tester, '14_orders');
   });
 

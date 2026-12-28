@@ -1,27 +1,29 @@
-import 'dart:convert';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
 import '../core/app_error.dart';
 import '../data/iran_regions.dart';
 import '../models/customer.dart';
 import '../providers/app_providers.dart';
+import '../services/geocoding_service.dart';
 import '../theme/negarshop_theme.dart';
 import '../widgets/button_styles/styled_button.dart';
 
 /// The single postal address form, backed by controllers.
-/// پلاک/واحد are stored in WooCommerce address_2.
+/// محله/پلاک/واحد are stored in WooCommerce address_2 (segment-joined,
+/// so they round-trip through the generic billing/shipping maps).
 class _AddressForm {
   final firstName = TextEditingController();
   final lastName = TextEditingController();
   final phone = TextEditingController();
   final state = TextEditingController();
   final city = TextEditingController();
+  final neighborhood = TextEditingController();
   final address = TextEditingController();
   final plate = TextEditingController();
   final unit = TextEditingController();
@@ -33,6 +35,7 @@ class _AddressForm {
         phone,
         state,
         city,
+        neighborhood,
         address,
         plate,
         unit,
@@ -51,14 +54,33 @@ class _AddressForm {
     if (match != null) {
       plate.text = match.group(1) ?? '';
       unit.text = match.group(2) ?? '';
+    } else {
+      final plateOnly = RegExp(r'پلاک\s*(\S+)').firstMatch(addr2);
+      if (plateOnly != null) plate.text = plateOnly.group(1) ?? '';
+      final unitOnly = RegExp(r'واحد\s*(\S+)').firstMatch(addr2);
+      if (unitOnly != null) unit.text = unitOnly.group(1) ?? '';
     }
+    // Neighborhood: explicit key, else the non-پلاک/واحد segment of address_2.
+    final hood = '${m['neighborhood'] ?? ''}'.trim();
+    neighborhood.text = hood.isNotEmpty
+        ? hood
+        : addr2
+            .split('،')
+            .map((e) => e.trim())
+            .where((e) =>
+                e.isNotEmpty &&
+                !e.startsWith('پلاک') &&
+                !e.startsWith('واحد'))
+            .join('، ');
     postcode.text = '${m['postcode'] ?? ''}';
   }
 
   Map<String, dynamic> toMap() {
     final plateText = plate.text.trim();
     final unitText = unit.text.trim();
+    final hoodText = neighborhood.text.trim();
     final addr2 = [
+      if (hoodText.isNotEmpty) hoodText,
       if (plateText.isNotEmpty) 'پلاک $plateText',
       if (unitText.isNotEmpty) 'واحد $unitText',
     ].join('، ');
@@ -68,6 +90,7 @@ class _AddressForm {
       'phone': phone.text.trim(),
       'state': state.text.trim(),
       'city': city.text.trim(),
+      if (hoodText.isNotEmpty) 'neighborhood': hoodText,
       'address_1': address.text.trim(),
       'address_2': addr2,
       'postcode': postcode.text.trim(),
@@ -135,6 +158,7 @@ class _AddressesPageState extends ConsumerState<AddressesPage> {
             _form.city.text =
                 '${a['city'] ?? a['town'] ?? a['village'] ?? ''}';
             _form.state.text = '${a['state'] ?? ''}';
+            _form.neighborhood.text = '${a['neighborhood'] ?? ''}';
             _form.postcode.text = '${a['postcode'] ?? ''}';
           });
         },
@@ -311,6 +335,8 @@ class _AddressesPageState extends ConsumerState<AddressesPage> {
           _cityField(form),
           field(form.postcode, 'کد پستی', keyboard: TextInputType.number),
         ),
+        field(form.neighborhood, 'محله',
+            required: false, hint: 'مثال: فاطمی'),
         field(form.address, 'آدرس',
             maxLines: 2, hint: 'مثال: خیابان ،کوچه و جزئیات آدرس'),
         pair(
@@ -417,8 +443,11 @@ class _AddressesPageState extends ConsumerState<AddressesPage> {
 }
 
 /// Bottom sheet for adding an address: an OpenStreetMap picker on top,
-/// and manual-entry / use-this-location actions below it.
-class _AddAddressSheet extends StatefulWidget {
+/// and manual-entry / use-this-location actions below it. Picking a
+/// point (tap, search result, or «موقعیت من») reverse-geocodes it via
+/// [GeocodingService] (Neshan when a key is configured, else Nominatim)
+/// and previews استان/شهر/محله before the user confirms.
+class _AddAddressSheet extends ConsumerStatefulWidget {
   const _AddAddressSheet(
       {required this.onManual, required this.onLocation});
 
@@ -427,22 +456,24 @@ class _AddAddressSheet extends StatefulWidget {
       onLocation;
 
   @override
-  State<_AddAddressSheet> createState() => _AddAddressSheetState();
+  ConsumerState<_AddAddressSheet> createState() => _AddAddressSheetState();
 }
 
-class _AddAddressSheetState extends State<_AddAddressSheet> {
+class _AddAddressSheetState extends ConsumerState<_AddAddressSheet> {
   static const LatLng _tehran = LatLng(35.6892, 51.3890);
   final _mapCtrl = MapController();
   final _searchCtrl = TextEditingController();
   LatLng? _picked;
   bool _locating = false;
   bool _locatingMe = false;
+  bool _resolvingPlace = false;
+  int _reverseSeq = 0;
   String? _locError;
   bool _searching = false;
   String? _searchError;
-  List<Map<String, dynamic>> _results = const [];
+  List<GeocodedPlace> _results = const [];
   String? _selectedDisplay;
-  Map<String, dynamic>? _selectedAddr;
+  GeocodedPlace? _pickedPlace;
 
   @override
   void dispose() {
@@ -460,30 +491,8 @@ class _AddAddressSheetState extends State<_AddAddressSheet> {
       _results = const [];
     });
     try {
-      final uri = Uri.https('nominatim.openstreetmap.org', '/search', {
-        'format': 'jsonv2',
-        'limit': '5',
-        'accept-language': 'fa',
-        'addressdetails': '1',
-        'q': q,
-      });
-      final res = await http
-          .get(uri, headers: {'User-Agent': 'rumbedivar-app'})
-          .timeout(const Duration(seconds: 8));
+      final items = await ref.read(geocodingServiceProvider).search(q);
       if (!mounted) return;
-      if (res.statusCode != 200) {
-        setState(() {
-          _searching = false;
-          _searchError = 'جستجو ناموفق بود';
-        });
-        return;
-      }
-      final decoded = jsonDecode(res.body);
-      final items = decoded is List
-          ? decoded
-              .whereType<Map<String, dynamic>>()
-              .toList(growable: false)
-          : const <Map<String, dynamic>>[];
       setState(() {
         _searching = false;
         _results = items;
@@ -498,20 +507,46 @@ class _AddAddressSheetState extends State<_AddAddressSheet> {
     }
   }
 
-  void _selectResult(Map<String, dynamic> item) {
-    final lat = double.tryParse('${item['lat'] ?? ''}');
-    final lon = double.tryParse('${item['lon'] ?? ''}');
-    if (lat == null || lon == null) return;
-    final point = LatLng(lat, lon);
+  void _selectResult(GeocodedPlace place) {
+    if (place.lat == null || place.lng == null) return;
+    final point = LatLng(place.lat!, place.lng!);
     setState(() {
       _picked = point;
-      _selectedDisplay = '${item['display_name'] ?? ''}';
-      final a = item['address'];
-      _selectedAddr = a is Map ? Map<String, dynamic>.from(a) : null;
+      _selectedDisplay = place.displayName;
+      _pickedPlace = place;
       _results = const [];
       _searchError = null;
     });
     _mapCtrl.move(point, 15);
+  }
+
+  /// Reverse-geocodes [point]; stale results (a newer pick happened
+  /// meanwhile) are dropped via [_reverseSeq].
+  Future<void> _reverseAt(LatLng point) async {
+    final seq = ++_reverseSeq;
+    setState(() {
+      _resolvingPlace = true;
+      _pickedPlace = null;
+    });
+    GeocodedPlace? place;
+    try {
+      place = await ref
+          .read(geocodingServiceProvider)
+          .reverse(point.latitude, point.longitude);
+    } catch (_) {
+      place = null;
+    }
+    if (!mounted || seq != _reverseSeq) return;
+    if (place != null && place.lat == null) {
+      place = place.copyWith(lat: point.latitude, lng: point.longitude);
+    }
+    setState(() {
+      _resolvingPlace = false;
+      _pickedPlace = place;
+      if (place != null && place.displayName.isNotEmpty) {
+        _selectedDisplay = place.displayName;
+      }
+    });
   }
 
   Future<void> _locateMe() async {
@@ -547,8 +582,10 @@ class _AddAddressSheetState extends State<_AddAddressSheet> {
       setState(() {
         _picked = point;
         _locatingMe = false;
+        _selectedDisplay = null;
       });
       _mapCtrl.move(point, 15);
+      unawaited(_reverseAt(point));
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -559,37 +596,28 @@ class _AddAddressSheetState extends State<_AddAddressSheet> {
   }
 
   Future<void> _confirmLocation() async {
-    if (_selectedDisplay != null) {
-      widget.onLocation(_selectedDisplay!, _selectedAddr);
-      return;
-    }
     final point = _picked ?? _tehran;
     setState(() => _locating = true);
-    var display =
-        'موقعیت انتخاب‌شده: ${point.latitude.toStringAsFixed(4)}، ${point.longitude.toStringAsFixed(4)}';
-    Map<String, dynamic>? addr;
-    try {
-      final uri = Uri.parse(
-          'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${point.latitude}&lon=${point.longitude}&accept-language=fa&addressdetails=1');
-      final res = await http
-          .get(uri, headers: {'User-Agent': 'rumbedivar-app'})
-          .timeout(const Duration(seconds: 8));
-      if (res.statusCode == 200) {
-        final data = jsonDecode(res.body);
-        if (data is Map) {
-          if (data['display_name'] != null) {
-            display = '${data['display_name']}';
-          }
-          if (data['address'] is Map) {
-            addr = Map<String, dynamic>.from(data['address'] as Map);
-          }
-        }
+    // Reuse the preview reverse result when the point hasn't moved;
+    // otherwise resolve once more before confirming.
+    GeocodedPlace? place = _pickedPlace;
+    if (place == null ||
+        place.lat != point.latitude ||
+        place.lng != point.longitude) {
+      try {
+        place = await ref
+            .read(geocodingServiceProvider)
+            .reverse(point.latitude, point.longitude);
+      } catch (_) {
+        place = null;
       }
-    } catch (_) {
-      // Offline / geocoder unavailable: fall back to coordinates text.
     }
     if (!mounted) return;
-    widget.onLocation(display, addr);
+    final display = (place != null && place.displayName.isNotEmpty)
+        ? place.displayName
+        : (_selectedDisplay ??
+            'موقعیت انتخاب‌شده: ${point.latitude.toStringAsFixed(4)}، ${point.longitude.toStringAsFixed(4)}');
+    widget.onLocation(display, place?.toAddressMap());
   }
 
   @override
@@ -690,7 +718,7 @@ class _AddAddressSheetState extends State<_AddAddressSheet> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  '${item['display_name'] ?? ''}',
+                                  item.displayName,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(fontSize: 12.5),
@@ -736,11 +764,22 @@ class _AddAddressSheetState extends State<_AddAddressSheet> {
                         options: MapOptions(
                           initialCenter: _tehran,
                           initialZoom: 13,
-                          onTap: (tapPos, latlng) => setState(() {
-                            _picked = latlng;
-                            _selectedDisplay = null;
-                            _selectedAddr = null;
-                          }),
+                          onTap: (tapPos, latlng) {
+                            setState(() {
+                              _picked = latlng;
+                              _selectedDisplay = null;
+                              _pickedPlace = null;
+                            });
+                            // Debounce: reverse-geocode shortly after the
+                            // tap settles (also rate-limits the geocoder).
+                            final seq = ++_reverseSeq;
+                            Future.delayed(const Duration(milliseconds: 350),
+                                () {
+                              if (mounted && seq == _reverseSeq) {
+                                unawaited(_reverseAt(latlng));
+                              }
+                            });
+                          },
                         ),
                     children: [
                       TileLayer(
@@ -775,6 +814,50 @@ class _AddAddressSheetState extends State<_AddAddressSheet> {
                 ),
               ),
             ),
+            if (_resolvingPlace)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                    SizedBox(width: 8),
+                    Text('در حال یافتن استان، شهر و محله…',
+                        style: TextStyle(fontSize: 12)),
+                  ],
+                ),
+              )
+            else if (_pickedPlace != null && !_pickedPlace!.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    if (_pickedPlace!.state.isNotEmpty)
+                      Chip(
+                        visualDensity: VisualDensity.compact,
+                        label: Text('استان: ${_pickedPlace!.state}',
+                            style: const TextStyle(fontSize: 12)),
+                      ),
+                    if (_pickedPlace!.city.isNotEmpty)
+                      Chip(
+                        visualDensity: VisualDensity.compact,
+                        label: Text('شهر: ${_pickedPlace!.city}',
+                            style: const TextStyle(fontSize: 12)),
+                      ),
+                    if (_pickedPlace!.neighborhood.isNotEmpty)
+                      Chip(
+                        visualDensity: VisualDensity.compact,
+                        label: Text('محله: ${_pickedPlace!.neighborhood}',
+                            style: const TextStyle(fontSize: 12)),
+                      ),
+                  ],
+                ),
+              ),
             if (_locError != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),

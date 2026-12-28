@@ -37,6 +37,8 @@ const StoreInfo demoStore = StoreInfo(
   minOrderAmount: 0,
   maxQuantityPerItem: 5,
   orderingEnabled: true,
+  name: 'روم به دیوار',
+  url: '',
 );
 
 const AppConfig demoConfig = AppConfig(
@@ -475,6 +477,8 @@ final List<OrderSummary> demoOrders = [
   const OrderSummary(id: 9001, number: '9001', status: 'completed', total: 520000, date: '۱۴۰۳/۰۸/۰۱', itemCount: 2),
   const OrderSummary(id: 9002, number: '9002', status: 'processing', total: 890000, date: '۱۴۰۳/۰۸/۰۵', itemCount: 1),
   const OrderSummary(id: 9003, number: '9003', status: 'pending', total: 334000, date: '۱۴۰۳/۰۸/۰۸', itemCount: 3),
+  const OrderSummary(id: 9004, number: '9004', status: 'cancelled', total: 210000, date: '۱۴۰۳/۰۸/۱۰', itemCount: 1),
+  const OrderSummary(id: 9005, number: '9005', status: 'refunded', total: 465000, date: '۱۴۰۳/۰۸/۱۲', itemCount: 2),
 ];
 
 final List<BlogPost> demoBlogPosts = const [
@@ -551,8 +555,76 @@ const OrderDetail demoOrderDetail = OrderDetail(
   date: '۱۴۰۳/۰۸/۰۱',
   paymentMethod: 'پرداخت در محل (نمایشی)',
   items: [
-    OrderItem(name: 'کرم مرطوب‌کننده آلوئه‌ورا', quantity: 2, total: 378000),
-    OrderItem(name: 'شامپو بدن لاکچری', quantity: 1, total: 145000),
+    OrderItem(
+        name: 'کرم مرطوب‌کننده آلوئه‌ورا',
+        quantity: 2,
+        total: 378000,
+        productId: 101,
+        image: 'https://picsum.photos/seed/demo101/200/200'),
+    OrderItem(
+        name: 'شامپو بدن لاکچری',
+        quantity: 1,
+        total: 145000,
+        productId: 102,
+        image: 'https://picsum.photos/seed/demo102/200/200'),
   ],
   appDiscountApplied: true,
+  subtotal: 523000,
+  shippingTotal: 45000,
+  discountTotal: 48000,
+  transactionId: 'TRX-9001-DEMO',
+  datePaid: '۱۴۰۳/۰۸/۰۱',
+  dateCompleted: '۱۴۰۳/۰۸/۰۳',
+  shipping: OrderAddress(
+    firstName: 'کاربر',
+    lastName: 'نمایشی',
+    phone: '09120000000',
+    email: 'demo@roombedivar.local',
+    address1: 'خیابان ولیعصر، پلاک ۱۲، واحد ۳ (نمایشی)',
+    city: 'تهران',
+    state: 'تهران',
+    postcode: '1234567890',
+    country: 'IR',
+  ),
+  billing: OrderAddress(
+    firstName: 'کاربر',
+    lastName: 'نمایشی',
+    phone: '09120000000',
+    email: 'demo@roombedivar.local',
+    address1: 'خیابان ولیعصر، پلاک ۱۲، واحد ۳ (نمایشی)',
+    city: 'تهران',
+    state: 'تهران',
+    postcode: '1234567890',
+    country: 'IR',
+  ),
+  shipment: OrderShipment(
+    status: 'delivered',
+    trackingNumber: 'SHIP-9001-DEMO',
+    carrier: 'پست پیشتاز (نمایشی)',
+    method: 'پست پیشتاز (نمایشی)',
+    deliveryMethod: 'courier_no_logo',
+    shippedAt: '۱۴۰۳/۰۸/۰۲',
+    estimatedDelivery: '۱۴۰۳/۰۸/۰۳',
+  ),
+  transactions: [
+    OrderTransaction(
+        type: 'created',
+        date: '۱۴۰۳/۰۸/۰۱',
+        amount: 520000,
+        status: 'completed',
+        method: 'پرداخت در محل (نمایشی)'),
+    OrderTransaction(
+        type: 'paid',
+        date: '۱۴۰۳/۰۸/۰۱',
+        amount: 520000,
+        status: 'completed',
+        method: 'پرداخت در محل (نمایشی)',
+        reference: 'TRX-9001-DEMO'),
+    OrderTransaction(
+        type: 'completed',
+        date: '۱۴۰۳/۰۸/۰۳',
+        amount: 520000,
+        status: 'completed',
+        method: 'پرداخت در محل (نمایشی)'),
+  ],
 );

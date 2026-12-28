@@ -6,12 +6,19 @@ class StoreInfo {
   final int maxQuantityPerItem;
   final bool orderingEnabled;
 
+  /// Seller identity from GET /store (`store_name`/`store_url`); shown on
+  /// the order invoice. Empty on older servers.
+  final String name;
+  final String url;
+
   const StoreInfo({
     this.currencySymbol = 'تومان',
     this.numDecimals = 0,
     this.minOrderAmount = 0,
     this.maxQuantityPerItem = 99,
     this.orderingEnabled = true,
+    this.name = '',
+    this.url = '',
   });
 
   factory StoreInfo.fromJson(Map<String, dynamic> json) {
@@ -42,6 +49,8 @@ class StoreInfo {
     }
 
     return StoreInfo(
+      name: (data['store_name'] ?? data['name'] ?? '').toString(),
+      url: (data['store_url'] ?? data['url'] ?? '').toString(),
       currencySymbol:
           (data['currency_symbol'] ?? data['currencySymbol'] ?? 'تومان')
               .toString(),
@@ -225,12 +234,33 @@ class TermsConfig {
   }
 }
 
+/// Map/geocoding service keys (GET /config → maps).
+/// Empty key = the app falls back to the keyless Nominatim geocoder.
+class MapsConfig {
+  final String neshanApiKey;
+
+  const MapsConfig({this.neshanApiKey = ''});
+
+  factory MapsConfig.fromJson(Map<String, dynamic> json) {
+    final data = json['data'] is Map<String, dynamic>
+        ? json['data'] as Map<String, dynamic>
+        : json;
+    final maps = data['maps'] is Map ? data['maps'] as Map : const {};
+    String pick(String a, String b) =>
+        (maps[a] ?? data[b] ?? '').toString().trim();
+    return MapsConfig(
+      neshanApiKey: pick('neshan_api_key', 'neshan_api_key'),
+    );
+  }
+}
+
 class AppConfig {
   final bool enableRegistration;
   final bool orderNotesEnabled;
   final AppearanceConfig appearance;
   final TermsConfig terms;
   final FavoritesConfig favorites;
+  final MapsConfig maps;
   final Map<String, bool> apiToggles;
   final Map<String, bool> filterFlags;
 
@@ -240,6 +270,7 @@ class AppConfig {
     this.appearance = const AppearanceConfig(),
     this.terms = const TermsConfig(),
     this.favorites = const FavoritesConfig(),
+    this.maps = const MapsConfig(),
     this.apiToggles = const {},
     this.filterFlags = const {},
   });
@@ -312,6 +343,7 @@ class AppConfig {
       appearance: AppearanceConfig.fromJson(data),
       terms: TermsConfig.fromJson(data),
       favorites: FavoritesConfig.fromJson(data),
+      maps: MapsConfig.fromJson(data),
       apiToggles: toggles,
       filterFlags: filters,
     );
