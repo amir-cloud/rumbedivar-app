@@ -1,6 +1,6 @@
-// Sticky search header tint follows the scroll position so it transitions
-// together with the shell AppBar's scrolled-under color:
-// scaffold background at rest -> surfaceContainer once scrolled.
+// Neither the shell AppBar nor the sticky search header changes color
+// on scroll: AppBar scrolledUnderElevation is 0 (theme) and the sticky
+// header keeps a constant scaffold background.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,7 +25,7 @@ void main() {
     } catch (_) {}
   });
 
-  testWidgets('sticky header color eases to scrolled-under surface on scroll',
+  testWidgets('bars keep constant color on scroll (no scrolled-under tint)',
       (tester) async {
     tester.view.devicePixelRatio = 2.0;
     tester.view.physicalSize = const Size(780, 1688);
@@ -64,8 +64,8 @@ void main() {
     }
 
     final theme = Theme.of(tester.element(headerFinder));
+    expect(theme.appBarTheme.scrolledUnderElevation, 0);
     expect(headerColor(), theme.scaffoldBackgroundColor);
-    expect(headerColor(), isNot(theme.colorScheme.surfaceContainer));
 
     await tester.drag(
       find.byType(SingleChildScrollView),
@@ -74,6 +74,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(headerColor(), theme.colorScheme.surfaceContainer);
+    // Unchanged after scrolling (no tint transition on either bar).
+    expect(headerColor(), theme.scaffoldBackgroundColor);
   });
 }

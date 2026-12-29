@@ -432,6 +432,9 @@ class MainApp extends StatelessWidget {
         useMaterial3: true,
         fontFamily: 'IRANSans',
         fontFamilyFallback: const ['Vazirmatn', 'sans-serif'],
+        // No scrolled-under tint/elevation: bars keep a constant color
+        // while content scrolls beneath them.
+        appBarTheme: const AppBarThemeData(scrolledUnderElevation: 0),
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFFC30960),
           brightness: Brightness.light,
@@ -441,6 +444,7 @@ class MainApp extends StatelessWidget {
         useMaterial3: true,
         fontFamily: 'IRANSans',
         fontFamilyFallback: const ['Vazirmatn', 'sans-serif'],
+        appBarTheme: const AppBarThemeData(scrolledUnderElevation: 0),
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFFC30960),
           brightness: Brightness.dark,
