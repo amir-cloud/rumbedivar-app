@@ -37,6 +37,7 @@ import 'screens/search_page.dart';
 import 'screens/splash_page.dart';
 import 'widgets/animated_brand_background.dart';
 import 'widgets/app_nav.dart';
+import 'widgets/exit_confirm_scope.dart';
 import 'widgets/button_styles/button_style.dart';
 import 'widgets/home_styles/home_style.dart';
 import 'widgets/input_styles/input_style.dart';
@@ -130,10 +131,13 @@ GoRouter createRouter(AuthState authState, {String initialLocation = '/splash'})
               statusBarColor: Colors.transparent,
               statusBarIconBrightness: Brightness.dark,
             ),
-            child: Scaffold(
-              appBar: ShellAppBar(location: state.uri.path),
-              body: child,
-              bottomNavigationBar: const AppBottomNav(),
+            child: ExitConfirmScope(
+              location: state.uri.path,
+              child: Scaffold(
+                appBar: ShellAppBar(location: state.uri.path),
+                body: child,
+                bottomNavigationBar: const AppBottomNav(),
+              ),
             ),
           );
         },
