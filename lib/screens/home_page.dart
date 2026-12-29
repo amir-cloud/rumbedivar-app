@@ -35,8 +35,14 @@ class HomePage extends ConsumerStatefulWidget {
 class _HomePageState extends ConsumerState<HomePage> {
   final _homeSearch = TextEditingController();
 
+  /// Drives the sticky search header tint so it transitions together with
+  /// the shell AppBar's Material 3 scrolled-under color (the AppBar reacts
+  /// to scroll automatically; this header previously never changed).
+  final _scrollController = ScrollController();
+
   @override
   void dispose() {
+    _scrollController.dispose();
     _homeSearch.dispose();
     super.dispose();
   }
@@ -141,25 +147,14 @@ class _HomePageState extends ConsumerState<HomePage> {
             orElse: () => null,
           ));
     // Sticky header: search + notifications stay pinned while the
-    // body below scrolls.
+    // body below scrolls. Its tint eases from the scaffold background to
+    // the AppBar scrolled-under surface as the list scrolls, so the top
+    // bar and search bar change color together.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          decoration: BoxDecoration(
-            color: Theme.of(context).scaffoldBackgroundColor,
-            // Gap below the search box so scrolled content does not
-            // stick flush against it.
-            border: Border(
-              bottom: BorderSide(
-                color: Theme.of(context)
-                    .colorScheme
-                    .outlineVariant
-                    .withValues(alpha: 0.6),
-              ),
-            ),
-          ),
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+        AnimatedBuilder(
+          animation: _scrollController,
           child: Row(
             children: [
               Expanded(child: _homeSearchField(inputStyle)),
@@ -172,6 +167,33 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
             ],
           ),
+          builder: (context, child) {
+            final theme = Theme.of(context);
+            final offset = _scrollController.hasClients
+                ? _scrollController.offset
+                : 0.0;
+            final t = (offset / 48).clamp(0.0, 1.0);
+            return Container(
+              key: const ValueKey('homeStickyHeader'),
+              decoration: BoxDecoration(
+                color: Color.lerp(
+                  theme.scaffoldBackgroundColor,
+                  theme.colorScheme.surfaceContainer,
+                  t,
+                ),
+                // Gap below the search box so scrolled content does not
+                // stick flush against it.
+                border: Border(
+                  bottom: BorderSide(
+                    color: theme.colorScheme.outlineVariant
+                        .withValues(alpha: 0.6 + 0.4 * t),
+                  ),
+                ),
+              ),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+              child: child,
+            );
+          },
         ),
         Expanded(
           child: RefreshIndicator(
@@ -184,6 +206,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               await ref.read(bootProvider.future);
             },
             child: SingleChildScrollView(
+              controller: _scrollController,
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
               child: Column(
