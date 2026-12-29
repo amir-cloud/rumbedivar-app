@@ -119,7 +119,7 @@ class CartPage extends ConsumerWidget {
                             height: 48,
                             child: ElevatedButton(
                               onPressed:
-                                  blocked ? null : () => context.go('/checkout'),
+                                  blocked ? null : () => context.push('/checkout'),
                               child: const Text('ادامه به تسویه'),
                             ),
                           ),

@@ -178,6 +178,34 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     }
   }
 
+  void _goBack() {
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isFirst) {
+      context.pop();
+    } else {
+      context.go('/cart');
+    }
+  }
+
+  Widget _backButton() => IconButton(
+        tooltip: 'بازگشت',
+        icon: const Icon(Icons.arrow_back),
+        onPressed: _goBack,
+      );
+
+  /// Safety net for direct-go/deep-link entry (empty back stack): system
+  /// back lands on the cart instead of exiting the app. `canPop: false`
+  /// is required for the callback to fire at all; pushed-vs-root is then
+  /// told apart via `ModalRoute.isFirst` (unaffected by PopScope, unlike
+  /// `Navigator.canPop`).
+  Widget _backGuard(Widget child) => PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && mounted) _goBack();
+        },
+        child: child,
+      );
+
   @override
   Widget build(BuildContext context) {
     final cart = ref.watch(cartProvider);
@@ -194,18 +222,23 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     }
     if (cart.items.isEmpty) {
       return Scaffold(
-        appBar: AppBar(title: const Text('تسویه حساب')),
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('سبد خرید خالی است', textDirection: TextDirection.rtl),
-              const SizedBox(height: 12),
-              ElevatedButton(
-                onPressed: () => context.go('/catalog'),
-                child: const Text('رفتن به دسته‌بندی‌ها'),
-              ),
-            ],
+        appBar: AppBar(
+          leading: _backButton(),
+          title: const Text('تسویه حساب'),
+        ),
+        body: _backGuard(
+          Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('سبد خرید خالی است', textDirection: TextDirection.rtl),
+                const SizedBox(height: 12),
+                ElevatedButton(
+                  onPressed: () => context.go('/catalog'),
+                  child: const Text('رفتن به دسته‌بندی‌ها'),
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -215,8 +248,11 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
     final total = cart.subtotal - (_couponInfo?.amount ?? 0) + (selectedRate?.cost ?? 0);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('تسویه حساب محرمانه')),
-      body: Directionality(
+      appBar: AppBar(
+        leading: _backButton(),
+        title: const Text('تسویه حساب محرمانه'),
+      ),
+      body: _backGuard(Directionality(
         textDirection: TextDirection.rtl,
         child: Form(
           key: _form,
@@ -405,7 +441,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 
