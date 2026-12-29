@@ -2,14 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../core/app_error.dart';
-import '../core/router_support.dart';
 import '../models/store_config.dart';
 import '../providers/app_providers.dart';
-import '../providers/cart_provider.dart';
 
 /// Profile menu: account info, addresses, reviews & Q&A, orders,
-/// favorites, and account deletion. Details live on their own pages.
+/// and favorites. Details live on their own pages.
 class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key});
 
@@ -18,56 +15,6 @@ class ProfilePage extends ConsumerStatefulWidget {
 }
 
 class _ProfilePageState extends ConsumerState<ProfilePage> {
-  bool _saving = false;
-  String? _msg;
-
-  Future<void> _deleteAccount() async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('حذف حساب', textDirection: TextDirection.rtl),
-        content: const Text(
-          'حساب و داده‌های شما حذف می‌شوند. ادامه می‌دهید؟',
-          textDirection: TextDirection.rtl,
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('انصراف')),
-          FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('حذف')),
-        ],
-      ),
-    );
-    if (confirm != true || !mounted) return;
-    setState(() => _saving = true);
-    try {
-      await ref.read(authServiceProvider).deleteAccount();
-    } on AppError catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _msg = e.message;
-        _saving = false;
-      });
-      return;
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _msg = 'حذف حساب ناموفق بود';
-        _saving = false;
-      });
-      return;
-    }
-    await ref.read(cartProvider.notifier).clear();
-    appAuthState.setToken(null);
-    ref.invalidate(customerProvider);
-    ref.invalidate(meProvider);
-    ref.invalidate(ordersProvider);
-    if (!mounted) return;
-    context.go('/login');
-  }
-
   Widget _menuTile(
       {required IconData icon,
       required String title,
@@ -114,14 +61,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             children: [
               Text('نام کاربری: ${c.username}',
                   style: TextStyle(color: scheme.onSurfaceVariant)),
-              if (_msg != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(_msg!,
-                      style: TextStyle(
-                          color: scheme.error,
-                          fontWeight: FontWeight.w500)),
-                ),
               const SizedBox(height: 16),
               _menuTile(
                 icon: Icons.person_outline,
@@ -154,13 +93,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                   onTap: () => context.push('/favorites'),
                 ),
               ],
-              const SizedBox(height: 24),
-              OutlinedButton.icon(
-                onPressed: _saving ? null : _deleteAccount,
-                icon: Icon(Icons.delete_forever, color: scheme.error),
-                label: Text('حذف حساب و داده‌ها',
-                    style: TextStyle(color: scheme.error)),
-              ),
             ],
           );
         },
