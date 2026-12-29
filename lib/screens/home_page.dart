@@ -19,6 +19,7 @@ import '../widgets/home_styles/home_style.dart';
 import '../widgets/home_styles/home_style_homes.dart';
 import '../widgets/home_styles/home_style_switcher.dart';
 import '../widgets/input_styles/input_style.dart';
+import '../widgets/loyalty_club_button.dart';
 import '../widgets/notifications_bell.dart';
 import '../widgets/input_styles/styled_field.dart';
 
@@ -166,6 +167,26 @@ class _HomePageState extends ConsumerState<HomePage> {
             children: [
               Expanded(child: _homeSearchField(inputStyle)),
               const SizedBox(width: 8),
+              if (ref
+                      .watch(bootProvider)
+                      .maybeWhen(
+                        data: (b) =>
+                            b.config.loyalty.enabled &&
+                            b.config.loyalty.showHomeIcon,
+                        orElse: () => true,
+                      )) ...[
+                LoyaltyClubButton(
+                  tooltip: boot.maybeWhen(
+                    data: (b) => b.config.loyalty.displayTitle,
+                    orElse: () => 'باشگاه مشتریان',
+                  ),
+                  borderColor: StyledField.borderColor(
+                    inputStyle,
+                    Theme.of(context).colorScheme,
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
               NotificationsBell(
                 borderColor: StyledField.borderColor(
                   inputStyle,
@@ -182,6 +203,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               ref.invalidate(meProvider);
               ref.invalidate(saleProductsProvider);
               ref.invalidate(notificationsProvider);
+              ref.invalidate(loyaltyProvider);
               ref.invalidate(blogPostsProvider);
               await ref.read(bootProvider.future);
             },

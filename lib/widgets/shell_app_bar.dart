@@ -104,6 +104,24 @@ class ShellAppBar extends ConsumerWidget implements PreferredSizeWidget {
         );
       case '/orders':
         return AppBar(title: const Text('سفارش‌ها'));
+      case '/loyalty':
+        final loyaltyTitle = ref.watch(bootProvider).maybeWhen(
+            data: (b) => b.config.loyalty.displayTitle,
+            orElse: () => 'باشگاه مشتریان');
+        return AppBar(
+          leading: IconButton(
+            tooltip: 'بازگشت',
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/home');
+              }
+            },
+          ),
+          title: Text(loyaltyTitle),
+        );
       case '/notifications':
         final unread = ref.watch(unreadNotificationsProvider);
         return AppBar(

@@ -7,6 +7,7 @@ import 'package:rumbedivar/demo/demo_services.dart';
 import 'package:rumbedivar/main.dart';
 import 'package:rumbedivar/models/notification.dart';
 import 'package:rumbedivar/providers/app_providers.dart';
+import 'package:rumbedivar/widgets/notifications_bell.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Home bell: badge shows unread count, tapping opens the notifications
@@ -84,18 +85,22 @@ void main() {
     expect(find.byIcon(Icons.notifications), findsOneWidget);
     expect(find.byTooltip('پیام‌ها'), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
-    // Ringed by a circular border in the search box's color.
+    // Ringed by a circular border in the search box's color. (Scoped to
+    // the bell: the loyalty club button shares the same ring style.)
     final theme = Theme.of(tester.element(find.byTooltip('پیام‌ها')));
     expect(
-      find.byWidgetPredicate((w) =>
-          w is Container &&
-          w.decoration is BoxDecoration &&
-          (w.decoration as BoxDecoration).shape == BoxShape.circle &&
-          (w.decoration as BoxDecoration).border != null &&
-          ((w.decoration as BoxDecoration).border as Border)
-                  .top
-                  .color ==
-              theme.colorScheme.outlineVariant),
+      find.descendant(
+        of: find.byType(NotificationsBell),
+        matching: find.byWidgetPredicate((w) =>
+            w is Container &&
+            w.decoration is BoxDecoration &&
+            (w.decoration as BoxDecoration).shape == BoxShape.circle &&
+            (w.decoration as BoxDecoration).border != null &&
+            ((w.decoration as BoxDecoration).border as Border)
+                    .top
+                    .color ==
+                theme.colorScheme.outlineVariant),
+      ),
       findsOneWidget,
     );
 

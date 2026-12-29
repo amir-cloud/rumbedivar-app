@@ -5,6 +5,7 @@ import '../models/cart.dart';
 import '../models/blog_post.dart';
 import '../models/customer.dart';
 import '../models/landing.dart';
+import '../models/loyalty.dart';
 import '../models/notification.dart';
 import '../models/order.dart';
 import '../models/product.dart';
@@ -14,6 +15,7 @@ import '../services/auth_service.dart';
 import '../services/catalog_service.dart';
 import '../services/blog_service.dart';
 import '../services/checkout_service.dart';
+import '../services/loyalty_service.dart';
 import '../services/notifications_service.dart';
 import '../services/orders_service.dart';
 import '../services/store_service.dart';
@@ -290,6 +292,117 @@ class DemoNotificationsService extends NotificationsService {
     for (var i = 0; i < _notifications.length; i++) {
       _notifications[i] = _notifications[i].copyWith(isRead: true);
     }
+  }
+}
+
+/// In-memory customer club mirroring the plugin claim/redeem rules:
+/// a mission can be claimed once, a reward needs enough balance and
+/// mints a new discount code into «کدهای تخفیف من».
+class DemoLoyaltyService extends LoyaltyService {
+  DemoLoyaltyService([LoyaltySummary? initial])
+      : _balance = initial?.balance ?? 340,
+        _lifetime = initial?.lifetimePoints ?? 1020,
+        _missions = List<LoyaltyMission>.from(
+            initial?.missions ?? demoLoyaltyMissions),
+        _codes =
+            List<LoyaltyCode>.from(initial?.codes ?? demoLoyaltyCodes),
+        _history = List<PointsHistoryEntry>.from(
+            initial?.history ?? demoPointsHistory),
+        super(_NoopApiClientFactory.create());
+
+  int _balance;
+  int _lifetime;
+  final List<LoyaltyMission> _missions;
+  final List<LoyaltyCode> _codes;
+  final List<PointsHistoryEntry> _history;
+  int _seq = 100;
+
+  LoyaltySummary _summary() => LoyaltySummary(
+        balance: _balance,
+        lifetimePoints: _lifetime,
+        missions: List<LoyaltyMission>.from(_missions),
+        rewards: List<LoyaltyReward>.from(demoLoyaltyRewards),
+        codes: List<LoyaltyCode>.from(_codes),
+        history: List<PointsHistoryEntry>.from(_history),
+      );
+
+  void _push(String type, String title, int points, String reference) {
+    _history.insert(
+      0,
+      PointsHistoryEntry(
+        id: ++_seq,
+        type: type,
+        title: title,
+        points: points,
+        balanceAfter: _balance,
+        date: 'امروز',
+        reference: reference,
+      ),
+    );
+  }
+
+  @override
+  Future<LoyaltySummary> getLoyalty() => _demoDelay(_summary(), 250);
+
+  @override
+  Future<LoyaltySummary> claimMission(String missionId) async {
+    final i = _missions.indexWhere((m) => m.id == missionId);
+    if (i < 0) {
+      throw StateError('ماموریت یافت نشد');
+    }
+    final mission = _missions[i];
+    if (mission.isClaimed) {
+      throw StateError('این ماموریت قبلاً دریافت شده است');
+    }
+    if (!mission.isClaimable) {
+      throw StateError('این ماموریت هنوز کامل نشده است');
+    }
+    _missions[i] = mission.copyWith(status: MissionStatus.claimed);
+    _balance += mission.points;
+    _lifetime += mission.points;
+    _push('mission', mission.title, mission.points, mission.id);
+    return _demoDelay(_summary(), 300);
+  }
+
+  @override
+  Future<LoyaltySummary> redeemReward(String rewardId) async {
+    final reward = demoLoyaltyRewards
+        .where((r) => r.id == rewardId)
+        .firstOrNull;
+    if (reward == null) {
+      throw StateError('جایزه یافت نشد');
+    }
+    if (!reward.canAfford(_balance)) {
+      throw StateError('امتیاز شما برای دریافت این جایزه کافی نیست');
+    }
+    _balance -= reward.pointsCost;
+    final code = LoyaltyCode(
+      id: ++_seq,
+      code: 'RBD-${rewardId.toUpperCase()}-DEMO$_seq',
+      title: reward.title,
+      rewardId: reward.id,
+      status: LoyaltyCodeStatus.active,
+      claimedAt: 'امروز',
+      expiresAt: '',
+      amount: reward.amount,
+      discountType: reward.discountType,
+      freeShipping: reward.freeShipping,
+    );
+    _codes.insert(0, code);
+    final histId = ++_seq;
+    _history.insert(
+      0,
+      PointsHistoryEntry(
+        id: histId,
+        type: 'redeem',
+        title: reward.title,
+        points: -reward.pointsCost,
+        balanceAfter: _balance,
+        date: 'امروز',
+        reference: reward.id,
+      ),
+    );
+    return _demoDelay(_summary(), 300);
   }
 }
 

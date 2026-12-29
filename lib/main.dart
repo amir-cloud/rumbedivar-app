@@ -21,6 +21,7 @@ import 'screens/category_products_page.dart';
 import 'screens/checkout_page.dart';
 import 'screens/home_page.dart';
 import 'screens/login_page.dart';
+import 'screens/loyalty_club_page.dart';
 import 'screens/notifications_page.dart';
 import 'screens/onboarding_page.dart';
 import 'screens/order_detail_page.dart';
@@ -234,6 +235,13 @@ GoRouter createRouter(AuthState authState, {String initialLocation = '/splash'})
               child: const NotificationsPage(),
             ),
           ),
+          GoRoute(
+            path: '/loyalty',
+            pageBuilder: (context, state) => directionalSlidePage(
+              state: state,
+              child: const LoyaltyClubPage(),
+            ),
+          ),
         ],
       ),
       GoRoute(
@@ -402,6 +410,7 @@ void main() async {
       customerServiceProvider.overrideWithValue(DemoCustomerService()),
       notificationsServiceProvider
           .overrideWithValue(DemoNotificationsService()),
+      loyaltyServiceProvider.overrideWithValue(DemoLoyaltyService()),
       blogServiceProvider.overrideWithValue(DemoBlogService()),
     ],
   ];

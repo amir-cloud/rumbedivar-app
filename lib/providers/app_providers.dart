@@ -8,6 +8,7 @@ import '../core/result.dart';
 import '../models/blog_post.dart';
 import '../models/customer.dart';
 import '../models/landing.dart';
+import '../models/loyalty.dart';
 import '../models/notification.dart';
 import '../models/order.dart';
 import '../models/product.dart';
@@ -18,6 +19,7 @@ import '../services/blog_service.dart';
 import '../services/catalog_service.dart';
 import '../services/checkout_service.dart';
 import '../services/geocoding_service.dart';
+import '../services/loyalty_service.dart';
 import '../services/notifications_service.dart';
 import '../services/orders_service.dart';
 import '../services/store_service.dart';
@@ -261,6 +263,43 @@ final unreadNotificationsProvider = Provider<int>((ref) {
   if (list == null) return 0;
   return list.where((n) => !n.isRead).length;
 });
+
+final loyaltyServiceProvider = Provider<LoyaltyService>(
+    (ref) => LoyaltyService(ref.watch(apiClientProvider)));
+
+/// Customer-club summary (balance, missions, rewards, codes, history).
+/// Claim/redeem replace the whole state with the server response.
+class LoyaltyNotifier
+    extends StateNotifier<AsyncValue<LoyaltySummary>> {
+  LoyaltyNotifier(this._service) : super(const AsyncLoading()) {
+    refresh();
+  }
+  final LoyaltyService _service;
+
+  Future<void> refresh() async {
+    try {
+      state = AsyncData(await _service.getLoyalty());
+    } catch (e, st) {
+      state = AsyncError(e, st);
+    }
+  }
+
+  Future<LoyaltySummary> claimMission(String missionId) async {
+    final updated = await _service.claimMission(missionId);
+    state = AsyncData(updated);
+    return updated;
+  }
+
+  Future<LoyaltySummary> redeemReward(String rewardId) async {
+    final updated = await _service.redeemReward(rewardId);
+    state = AsyncData(updated);
+    return updated;
+  }
+}
+
+final loyaltyProvider = StateNotifierProvider<LoyaltyNotifier,
+    AsyncValue<LoyaltySummary>>(
+    (ref) => LoyaltyNotifier(ref.watch(loyaltyServiceProvider)));
 
 final blogServiceProvider = Provider<BlogService>(
     (ref) => BlogService(ref.watch(apiClientProvider)));

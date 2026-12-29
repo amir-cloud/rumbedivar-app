@@ -1,6 +1,7 @@
 import '../models/blog_post.dart';
 import '../models/customer.dart';
 import '../models/landing.dart';
+import '../models/loyalty.dart';
 import '../models/notification.dart';
 import '../models/order.dart';
 import '../models/product.dart';
@@ -628,3 +629,158 @@ const OrderDetail demoOrderDetail = OrderDetail(
         method: 'پرداخت در محل (نمایشی)'),
   ],
 );
+
+// Customer club seed (mirrors the plugin GET /loyalty defaults).
+const List<LoyaltyMission> demoLoyaltyMissions = [
+  LoyaltyMission(
+    id: 'welcome',
+    title: 'خوش‌آمدگویی به باشگاه',
+    description: 'به باشگاه مشتریان روم به دیوار خوش آمدید',
+    points: 50,
+    progress: 1,
+    target: 1,
+    status: MissionStatus.claimed,
+    icon: 'gift',
+  ),
+  LoyaltyMission(
+    id: 'profile-complete',
+    title: 'تکمیل پروفایل',
+    description: 'اطلاعات حساب کاربری و آدرس خود را کامل کنید',
+    points: 30,
+    progress: 1,
+    target: 1,
+    status: MissionStatus.claimable,
+    link: '/profile/info',
+    icon: 'profile',
+  ),
+  LoyaltyMission(
+    id: 'first-order',
+    title: 'اولین خرید',
+    description: 'اولین سفارش خود را ثبت کنید',
+    points: 100,
+    progress: 1,
+    target: 1,
+    status: MissionStatus.claimable,
+    link: '/catalog',
+    icon: 'order',
+  ),
+  LoyaltyMission(
+    id: 'loyal-customer',
+    title: 'مشتری وفادار',
+    description: '۳ سفارش تکمیل‌شده داشته باشید',
+    points: 200,
+    progress: 1,
+    target: 3,
+    status: MissionStatus.inProgress,
+    link: '/catalog',
+    icon: 'order',
+  ),
+  LoyaltyMission(
+    id: 'reviewer',
+    title: 'منتقد فروشگاه',
+    description: 'برای ۲ محصول دیدگاه ثبت کنید',
+    points: 40,
+    progress: 0,
+    target: 2,
+    status: MissionStatus.inProgress,
+    link: '/catalog',
+    icon: 'review',
+  ),
+];
+
+const List<LoyaltyReward> demoLoyaltyRewards = [
+  LoyaltyReward(
+    id: 'off-fixed-50k',
+    title: '۵۰ هزار تومان تخفیف خرید بعدی',
+    description: 'قابل استفاده روی همه سفارش‌ها',
+    pointsCost: 250,
+    discountType: 'fixed_cart',
+    amount: 50000,
+    expiresDays: 30,
+    icon: 'discount',
+  ),
+  LoyaltyReward(
+    id: 'off-10',
+    title: '۱۰٪ تخفیف خرید بعدی',
+    description: 'بدون سقف تخفیف',
+    pointsCost: 400,
+    discountType: 'percent',
+    amount: 10,
+    expiresDays: 30,
+    icon: 'percent',
+  ),
+  LoyaltyReward(
+    id: 'free-shipping',
+    title: 'ارسال رایگان یک سفارش',
+    description: 'هزینه ارسال سفارش بعدی رایگان می‌شود',
+    pointsCost: 800,
+    discountType: 'free_shipping',
+    freeShipping: true,
+    expiresDays: 30,
+    icon: 'shipping',
+  ),
+];
+
+const List<LoyaltyCode> demoLoyaltyCodes = [
+  LoyaltyCode(
+    id: 2,
+    code: 'RBD-CLUB50-DEMO2',
+    title: '۵۰ هزار تومان تخفیف خرید بعدی',
+    rewardId: 'off-fixed-50k',
+    status: LoyaltyCodeStatus.used,
+    claimedAt: '۱۴۰۳/۰۸/۰۲',
+    expiresAt: '۱۴۰۳/۰۹/۰۱',
+    amount: 50000,
+    discountType: 'fixed_cart',
+  ),
+  LoyaltyCode(
+    id: 1,
+    code: 'RBD-FREESHIP-DEMO1',
+    title: 'ارسال رایگان یک سفارش',
+    rewardId: 'free-shipping',
+    status: LoyaltyCodeStatus.active,
+    claimedAt: '۱۴۰۳/۰۸/۰۱',
+    expiresAt: '۱۴۰۳/۰۹/۱۵',
+    discountType: 'free_shipping',
+    freeShipping: true,
+  ),
+];
+
+const List<PointsHistoryEntry> demoPointsHistory = [
+  PointsHistoryEntry(
+    id: 4,
+    type: 'order',
+    title: 'امتیاز خرید سفارش ۹۰۰۱',
+    points: 240,
+    balanceAfter: 340,
+    date: '۱۴۰۳/۰۸/۰۳',
+    reference: '9001',
+  ),
+  PointsHistoryEntry(
+    id: 3,
+    type: 'order',
+    title: 'امتیاز خرید سفارش ۹۰۰۰',
+    points: 100,
+    balanceAfter: 100,
+    date: '۱۴۰۳/۰۸/۰۱',
+    reference: '9000',
+  ),
+  PointsHistoryEntry(
+    id: 2,
+    type: 'redeem',
+    title: 'ارسال رایگان یک سفارش',
+    points: -680,
+    balanceAfter: 0,
+    date: '۱۴۰۳/۰۸/۰۱',
+    reference: 'free-shipping',
+  ),
+  PointsHistoryEntry(
+    id: 1,
+    type: 'mission',
+    title: 'خوش‌آمدگویی به باشگاه',
+    points: 680,
+    balanceAfter: 680,
+    date: '۱۴۰۳/۰۸/۰۱',
+    reference: 'welcome',
+  ),
+];

@@ -35,6 +35,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final favoritesCfg = ref.watch(bootProvider).maybeWhen(
         data: (b) => b.config.favorites,
         orElse: () => const FavoritesConfig());
+    final loyaltyCfg = ref.watch(bootProvider).maybeWhen(
+        data: (b) => b.config.loyalty,
+        orElse: () => const LoyaltyConfig());
     final favoritesCount = ref.watch(favoritesProvider).length;
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -85,6 +88,14 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 title: 'سفارش‌های من',
                 onTap: () => context.go('/orders'),
               ),
+              if (loyaltyCfg.enabled) ...[
+                const SizedBox(height: 8),
+                _menuTile(
+                  icon: Icons.emoji_events_outlined,
+                  title: loyaltyCfg.displayTitle,
+                  onTap: () => context.push('/loyalty'),
+                ),
+              ],
               if (favoritesCfg.enabled) ...[
                 const SizedBox(height: 8),
                 _menuTile(

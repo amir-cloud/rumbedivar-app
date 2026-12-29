@@ -234,6 +234,55 @@ class TermsConfig {
   }
 }
 
+/// Customer-club switches (GET /config → loyalty). Points, missions,
+/// rewards and discount codes themselves come from GET /loyalty;
+/// the server only gates the feature and the Home icon here.
+class LoyaltyConfig {
+  final bool enabled;
+  final bool showHomeIcon;
+  final String title;
+
+  static const String defaultTitle = 'باشگاه مشتریان';
+
+  const LoyaltyConfig({
+    this.enabled = true,
+    this.showHomeIcon = true,
+    this.title = defaultTitle,
+  });
+
+  String get displayTitle => title.trim().isNotEmpty ? title : defaultTitle;
+
+  factory LoyaltyConfig.fromJson(Map<String, dynamic> json) {
+    // Accept the real GET /config wire shape ({success, config:{...}}),
+    // the {data:{...}} envelope, and the bare config object the other
+    // sections expect.
+    final Map<String, dynamic> data = json['config'] is Map
+        ? Map<String, dynamic>.from(json['config'] as Map)
+        : (json['data'] is Map
+            ? Map<String, dynamic>.from(json['data'] as Map)
+            : json);
+    final l =
+        data['loyalty'] is Map ? data['loyalty'] as Map : const <String, dynamic>{};
+    bool flag(dynamic v, bool fallback) {
+      if (v is bool) return v;
+      if (v is num) return v != 0;
+      if (v is String) {
+        final s = v.toLowerCase();
+        if (s == '1' || s == 'true' || s == 'yes') return true;
+        if (s == '0' || s == 'false' || s == 'no') return false;
+      }
+      return fallback;
+    }
+
+    final rawTitle = (l['title'] ?? '').toString().trim();
+    return LoyaltyConfig(
+      enabled: flag(l['enabled'], true),
+      showHomeIcon: flag(l['show_home_icon'] ?? l['showHomeIcon'], true),
+      title: rawTitle.isNotEmpty ? rawTitle : defaultTitle,
+    );
+  }
+}
+
 /// Map/geocoding service keys (GET /config → maps).
 /// Empty key = the app falls back to the keyless Nominatim geocoder.
 class MapsConfig {
@@ -260,6 +309,7 @@ class AppConfig {
   final AppearanceConfig appearance;
   final TermsConfig terms;
   final FavoritesConfig favorites;
+  final LoyaltyConfig loyalty;
   final MapsConfig maps;
   final Map<String, bool> apiToggles;
   final Map<String, bool> filterFlags;
@@ -270,6 +320,7 @@ class AppConfig {
     this.appearance = const AppearanceConfig(),
     this.terms = const TermsConfig(),
     this.favorites = const FavoritesConfig(),
+    this.loyalty = const LoyaltyConfig(),
     this.maps = const MapsConfig(),
     this.apiToggles = const {},
     this.filterFlags = const {},
@@ -343,6 +394,7 @@ class AppConfig {
       appearance: AppearanceConfig.fromJson(data),
       terms: TermsConfig.fromJson(data),
       favorites: FavoritesConfig.fromJson(data),
+      loyalty: LoyaltyConfig.fromJson(data),
       maps: MapsConfig.fromJson(data),
       apiToggles: toggles,
       filterFlags: filters,
