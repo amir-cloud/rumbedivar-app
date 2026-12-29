@@ -134,7 +134,7 @@ class _OrderSuccessSheetState extends State<_OrderSuccessSheet>
                     height: 150,
                     child: AnimatedBuilder(
                       animation: _controller,
-                      builder: (_, __) => Stack(
+                      builder: (_, _) => Stack(
                         alignment: Alignment.center,
                         children: [
                           Opacity(

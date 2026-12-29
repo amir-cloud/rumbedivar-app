@@ -56,8 +56,8 @@ class SkeletonList extends StatelessWidget {
     return ListView.separated(
       padding: const EdgeInsets.all(12),
       itemCount: rows,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
-      itemBuilder: (_, __) => const Card(
+      separatorBuilder: (_, _) => const SizedBox(height: 8),
+      itemBuilder: (_, _) => const Card(
         child: Padding(
           padding: EdgeInsets.all(12),
           child: Column(
@@ -90,7 +90,7 @@ class SkeletonGrid extends StatelessWidget {
         mainAxisSpacing: 12,
       ),
       itemCount: count,
-      itemBuilder: (_, __) => const Card(
+      itemBuilder: (_, _) => const Card(
         child: Column(
           children: [
             Expanded(child: SkeletonBox(radius: 0)),

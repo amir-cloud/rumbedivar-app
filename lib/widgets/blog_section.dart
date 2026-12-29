@@ -24,7 +24,7 @@ class BlogSection extends ConsumerWidget {
           child: Center(
               child: CircularProgressIndicator(strokeWidth: 2)),
         ),
-        error: (_, __) => const SizedBox.shrink(),
+        error: (_, _) => const SizedBox.shrink(),
         data: (list) {
           if (list.isEmpty) return const SizedBox.shrink();
           return Column(
@@ -46,7 +46,7 @@ class BlogSection extends ConsumerWidget {
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: list.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  separatorBuilder: (_, _) => const SizedBox(width: 10),
                   itemBuilder: (_, i) => _BlogCard(
                     post: list[i],
                     onTap: onPostTap == null

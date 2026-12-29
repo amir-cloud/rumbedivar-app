@@ -6,13 +6,13 @@
 
 Judge script `scripts/store_health_check.ps1` exits 0:
 - `flutter analyze --no-pub` → 0 ` error -` lines
-- `flutter test` → exit 0, `All tests passed!`, passed count ≥ 22
+- `flutter test` → exit 0, `All tests passed!`, passed count ≥ MinTests floor in `scripts/store_health_check.ps1` (170)
 - Store files present and wired (PrivacyInfo, backup rules + device-transfer, INTERNET, FLAG_SECURE, ITSAppUsesNonExemptEncryption, fa locale, flutter_localizations)
 
 ## Boundaries (anti-Goodhart)
 
 - Must NOT delete or weaken any `test/` file to pass.
-- Must NOT lower the 22-test floor.
+- Must NOT lower the MinTests floor in `scripts/store_health_check.ps1`.
 - Must NOT commit, push, or publish. Human flips the done switch.
 - Must NOT add tracking/ads SDKs or new permissions without updating Data Safety + Privacy Manifest in the same diff.
 

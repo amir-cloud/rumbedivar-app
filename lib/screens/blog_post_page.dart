@@ -39,7 +39,7 @@ class BlogPostPage extends ConsumerWidget {
           child: post.when(
             loading: () =>
                 const Center(child: CircularProgressIndicator()),
-            error: (_, __) => ListView(
+            error: (_, _) => ListView(
               children: [
                 Padding(
                   padding: const EdgeInsets.all(32),

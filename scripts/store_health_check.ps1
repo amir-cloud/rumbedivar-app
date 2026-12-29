@@ -5,10 +5,19 @@
   Deterministic only: NEVER edits code. Exit 0 = green, 1 = red.
 #>
 param(
-  [string]$FlutterBin = "D:\flutter\bin\flutter.bat",
+  [string]$FlutterBin = "",
   [string]$ReportDir = "docs/store-health/reports",
-  [int]$MinTests = 22
+  [int]$MinTests = 170
 )
+
+# Resolve flutter: explicit param > $env:FLUTTER_BIN > common install paths > PATH.
+if (-not $FlutterBin) {
+  if ($env:FLUTTER_BIN) { $FlutterBin = $env:FLUTTER_BIN }
+  elseif (Test-Path "F:\flutter\bin\flutter.bat") { $FlutterBin = "F:\flutter\bin\flutter.bat" }
+  elseif (Test-Path "D:\flutter\bin\flutter.bat") { $FlutterBin = "D:\flutter\bin\flutter.bat" }
+  elseif (Test-Path "C:\flutter\bin\flutter.bat") { $FlutterBin = "C:\flutter\bin\flutter.bat" }
+  else { $FlutterBin = "flutter" }
+}
 
 $ErrorActionPreference = "Continue"
 $failures = @()

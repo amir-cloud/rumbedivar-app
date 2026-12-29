@@ -268,23 +268,26 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
               ],
               const SizedBox(height: 12),
               const Text('تحویل محرمانه', style: TextStyle(fontWeight: FontWeight.w700)),
-              RadioListTile<DiscreetDelivery>(
-                title: Text(DiscreetDelivery.locker.label),
-                value: DiscreetDelivery.locker,
+              RadioGroup<DiscreetDelivery>(
                 groupValue: _delivery,
-                onChanged: (v) => setState(() => _delivery = v!),
-              ),
-              RadioListTile<DiscreetDelivery>(
-                title: Text(DiscreetDelivery.courierNoLogo.label),
-                value: DiscreetDelivery.courierNoLogo,
-                groupValue: _delivery,
-                onChanged: (v) => setState(() => _delivery = v!),
-              ),
-              RadioListTile<DiscreetDelivery>(
-                title: Text(DiscreetDelivery.workAddress.label),
-                value: DiscreetDelivery.workAddress,
-                groupValue: _delivery,
-                onChanged: (v) => setState(() => _delivery = v!),
+                onChanged: (v) => setState(() => _delivery = v ?? DiscreetDelivery.locker),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    RadioListTile<DiscreetDelivery>(
+                      title: Text(DiscreetDelivery.locker.label),
+                      value: DiscreetDelivery.locker,
+                    ),
+                    RadioListTile<DiscreetDelivery>(
+                      title: Text(DiscreetDelivery.courierNoLogo.label),
+                      value: DiscreetDelivery.courierNoLogo,
+                    ),
+                    RadioListTile<DiscreetDelivery>(
+                      title: Text(DiscreetDelivery.workAddress.label),
+                      value: DiscreetDelivery.workAddress,
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 12),
               Row(
@@ -299,14 +302,21 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Text(_ratesError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 ),
-              for (final r in _rates)
-                RadioListTile<String>(
-                  title: Text(r.label.isNotEmpty ? r.label : r.id),
-                  subtitle: Text(formatPrice(r.cost, currency: currency, decimals: decimals)),
-                  value: r.id,
-                  groupValue: _shipMethod,
-                  onChanged: (v) => setState(() => _shipMethod = v),
+              RadioGroup<String>(
+                groupValue: _shipMethod,
+                onChanged: (v) => setState(() => _shipMethod = v),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final r in _rates)
+                      RadioListTile<String>(
+                        title: Text(r.label.isNotEmpty ? r.label : r.id),
+                        subtitle: Text(formatPrice(r.cost, currency: currency, decimals: decimals)),
+                        value: r.id,
+                      ),
+                  ],
                 ),
+              ),
               const SizedBox(height: 12),
               const Text('پرداخت', style: TextStyle(fontWeight: FontWeight.w700)),
               gateways.when(
@@ -326,7 +336,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     );
                   }
                   return DropdownButtonFormField<String>(
-                    value: _gateway,
+                    initialValue: _gateway,
                     items: list.map((g) => DropdownMenuItem(value: g.id, child: Text(g.title.isNotEmpty ? g.title : g.id))).toList(),
                     onChanged: (v) => setState(() => _gateway = v),
                     decoration: const InputDecoration(labelText: 'روش پرداخت'),

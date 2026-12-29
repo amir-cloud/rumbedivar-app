@@ -105,7 +105,7 @@ class DemoCatalogService extends CatalogService {
       final match = demoCategories.where((e) =>
           e.slug == c || e.id.toString() == c || e.name == c);
       final ids = <int>{
-        if (catId != null) catId,
+        ?catId,
         ...match.map((e) => e.id),
       };
       if (c == 'sale') {

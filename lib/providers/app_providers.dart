@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api_client.dart';
+import '../core/result.dart';
 import '../models/blog_post.dart';
 import '../models/customer.dart';
 import '../models/landing.dart';
@@ -180,7 +181,9 @@ final geocodingServiceProvider = Provider<GeocodingService>((ref) {
   final key = fromConfig.isNotEmpty
       ? fromConfig
       : const String.fromEnvironment('NESHAN_API_KEY');
-  return GeocodingService(neshanApiKey: key);
+  final service = GeocodingService(neshanApiKey: key);
+  ref.onDispose(service.close);
+  return service;
 });
 
 final ordersProvider =
@@ -334,8 +337,9 @@ class MyReviewsNotifier extends StateNotifier<List<MyReview>> {
             .where((r) => r.productId != 0)
             .toList();
       }
-    } catch (_) {
+    } catch (e) {
       // Keep the empty list; reviews are best-effort on this device.
+      debugLog(e);
     }
   }
 
@@ -358,7 +362,9 @@ class MyReviewsNotifier extends StateNotifier<List<MyReview>> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(
           _key, jsonEncode(state.map((e) => e.toJson()).toList()));
-    } catch (_) {}
+    } catch (e) {
+      debugLog(e);
+    }
   }
 }
 
@@ -386,8 +392,9 @@ class FavoritesNotifier extends StateNotifier<Set<int>> {
           .whereType<int>()
           .where((id) => id != 0)
           .toSet();
-    } catch (_) {
+    } catch (e) {
       // Keep the empty set; favorites are best-effort on this device.
+      debugLog(e);
     }
   }
 
@@ -399,7 +406,9 @@ class FavoritesNotifier extends StateNotifier<Set<int>> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setStringList(_key, next.map((e) => '$e').toList());
-    } catch (_) {}
+    } catch (e) {
+      debugLog(e);
+    }
   }
 }
 

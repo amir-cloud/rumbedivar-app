@@ -78,7 +78,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
           child: detail.when(
             loading: () =>
                 const Center(child: CircularProgressIndicator()),
-            error: (_, __) => ListView(
+            error: (_, _) => ListView(
               children: [
                 const Padding(
                   padding: EdgeInsets.all(32),
@@ -532,14 +532,14 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
     } else if (url.startsWith('assets/')) {
       child = Image.asset(url,
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => _thumbPlaceholder());
+          errorBuilder: (_, _, _) => _thumbPlaceholder());
     } else if (kDemoMode) {
       child = _thumbPlaceholder();
     } else {
       child = CachedNetworkImage(
         imageUrl: url,
         fit: BoxFit.cover,
-        errorWidget: (_, __, ___) => _thumbPlaceholder(),
+        errorWidget: (_, _, _) => _thumbPlaceholder(),
       );
     }
     return Container(

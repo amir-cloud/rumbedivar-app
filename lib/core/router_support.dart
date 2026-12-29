@@ -1,39 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../config/demo_config.dart';
+import '../demo/demo_services.dart';
 import '../services/auth_service.dart';
-
-/// Placeholder scaffold for routes not yet built (Steps 2-6).
-class PlaceholderPage extends StatelessWidget {
-  const PlaceholderPage({super.key, required this.title});
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: Directionality(
-        textDirection: TextDirection.rtl,
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(title, style: const TextStyle(fontSize: 20)),
-              const SizedBox(height: 12),
-              const Text('به‌زودی در این نسخه',
-                  style: TextStyle(color: Colors.black87)),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () => context.go('/home'),
-                child: const Text('بازگشت به خانه'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class FriendlyErrorPage extends StatelessWidget {
   const FriendlyErrorPage({super.key, required this.message, this.code});
@@ -123,4 +93,7 @@ class AuthState extends ChangeNotifier {
 }
 
 /// Global singleton so login/logout can refresh go_router redirect.
-final appAuthState = AuthState(AuthService());
+/// Demo-aware: in DEMO_MODE the router boots from the in-memory demo token
+/// store, never a stale prod token left in secure storage.
+final appAuthState =
+    AuthState(kDemoMode ? DemoAuthService() : AuthService());

@@ -178,7 +178,7 @@ class _OrdersPageState extends ConsumerState<OrdersPage>
           : ListView.separated(
               padding: const EdgeInsets.all(12),
               itemCount: orders.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (_, i) {
                 final o = orders[i];
                 final label = labels[o.status] ??

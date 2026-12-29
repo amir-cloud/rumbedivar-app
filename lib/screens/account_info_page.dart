@@ -115,7 +115,7 @@ class _AccountInfoPageState extends ConsumerState<AccountInfoPage> {
       textDirection: TextDirection.rtl,
       child: customer.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => Center(
+        error: (_, _) => Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

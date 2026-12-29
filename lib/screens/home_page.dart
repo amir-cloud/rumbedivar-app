@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -191,7 +191,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 children: [
             boot.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, __) => Center(
+              error: (_, _) => Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -399,7 +399,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             final d = ref.watch(discountProvider(248000));
             return d.when(
               loading: () => const SizedBox.shrink(),
-              error: (_, __) => const SizedBox.shrink(),
+              error: (_, _) => const SizedBox.shrink(),
               data: (v) => (v == null || v.label.isEmpty)
                   ? const SizedBox.shrink()
                   : Container(
@@ -424,7 +424,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: categories.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (_, i) {
                   final c = categories[i] as Map;
                   return ActionChip(

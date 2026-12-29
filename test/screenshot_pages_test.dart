@@ -1,4 +1,4 @@
-﻿// Screenshot harness: renders every page with demo (offline test) data at a
+// Screenshot harness: renders every page with demo (offline test) data at a
 // phone size and writes golden PNGs under test/<SHOT_DIR>/.
 //
 // Run (regenerate):
@@ -8,7 +8,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -19,7 +18,6 @@ import 'package:rumbedivar/main.dart';
 import 'package:rumbedivar/models/product.dart';
 import 'package:rumbedivar/providers/app_providers.dart';
 import 'package:rumbedivar/providers/cart_provider.dart';
-import 'package:rumbedivar/screens/discreet_checkout_page.dart';
 import 'package:rumbedivar/screens/home_page.dart';
 import 'package:rumbedivar/widgets/button_styles/styled_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -314,39 +312,5 @@ void main() {
     await _shot(tester, '16_profile');
   });
 
-  testWidgets('discreet checkout (unrouted page)', (tester) async {
-    tester.view.devicePixelRatio = 2.0;
-    tester.view.physicalSize = Size(_size.width * 2, _size.height * 2);
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(
-      MaterialApp(
-        debugShowCheckedModeBanner: false,
-        locale: const Locale('fa', 'IR'),
-        supportedLocales: const [Locale('fa', 'IR'), Locale('en', 'US')],
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        builder: (context, child) => Directionality(
-          textDirection: TextDirection.rtl,
-          child: child ?? const SizedBox.shrink(),
-        ),
-        theme: ThemeData(
-          useMaterial3: true,
-          fontFamily: 'IRANSans',
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFFC30960),
-            brightness: Brightness.light,
-          ),
-        ),
-        home: const DiscreetCheckoutPage(),
-      ),
-    );
-    await tester.pump();
-    await _pumpFrames(tester, frames: 5);
-    await _shot(tester, '17_discreet_checkout');
-  });
 }
 

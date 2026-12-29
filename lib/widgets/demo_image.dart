@@ -17,14 +17,14 @@ class DemoImage extends StatelessWidget {
     if (url.isEmpty) {
       child = _placeholder();
     } else if (url.startsWith('assets/')) {
-      child = Image.asset(url, fit: fit, errorBuilder: (_, __, ___) => _placeholder());
+      child = Image.asset(url, fit: fit, errorBuilder: (_, _, _) => _placeholder());
     } else if (kDemoMode) {
       child = _placeholder();
     } else {
       child = CachedNetworkImage(
         imageUrl: url,
         fit: fit,
-        errorWidget: (_, __, ___) => _placeholder(),
+        errorWidget: (_, _, _) => _placeholder(),
       );
     }
     return ClipRRect(

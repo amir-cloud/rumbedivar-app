@@ -49,7 +49,7 @@ class CartPage extends ConsumerWidget {
                       child: ListView.separated(
                         padding: const EdgeInsets.all(12),
                         itemCount: cart.items.length,
-                        separatorBuilder: (_, __) =>
+                        separatorBuilder: (_, _) =>
                             const SizedBox(height: 8),
                         itemBuilder: (_, i) {
                           final it = cart.items[i];

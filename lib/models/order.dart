@@ -1,5 +1,6 @@
 /// Checkout DTOs per plugin rumbedivar/v1 (Issue #2 Step 5, COD-only MVP).
 /// Server totals authoritative; app sends is_app_order=true.
+library;
 
 double _numDouble(dynamic v, [double fallback = 0]) {
   if (v is num) return v.toDouble();

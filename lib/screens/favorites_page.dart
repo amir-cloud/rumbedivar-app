@@ -46,7 +46,7 @@ class FavoritesPage extends ConsumerWidget {
           : ref.watch(favoriteProductsProvider).when(
                 loading: () =>
                     const Center(child: CircularProgressIndicator()),
-                error: (_, __) => ListView(
+                error: (_, _) => ListView(
                   children: [
                     Padding(
                       padding: const EdgeInsets.all(32),
@@ -70,7 +70,7 @@ class FavoritesPage extends ConsumerWidget {
                   return ListView.separated(
                     padding: const EdgeInsets.all(12),
                     itemCount: list.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (_, i) {
                       final p = list[i];
                       return Card(

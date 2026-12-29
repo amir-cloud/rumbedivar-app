@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -694,7 +694,7 @@ class _GalleryCard extends StatelessWidget {
                 scrollDirection: Axis.horizontal,
                 reverse: true,
                 itemCount: gallery.length,
-                separatorBuilder: (_, __) =>
+                separatorBuilder: (_, _) =>
                     const SizedBox(width: 8),
                 itemBuilder: (_, i) {
                   final selected = i == (index % gallery.length);
@@ -1291,7 +1291,7 @@ class _TechSpecsBox extends StatelessWidget {
                 children: [
                   SizedBox(
                     width: 110,
-                    child: Text('${e.key}',
+                    child: Text(e.key,
                         style: const TextStyle(
                             fontSize: 12.5, color: NegarColors.muted)),
                   ),
@@ -1517,7 +1517,7 @@ class _PaymentMethodsBox extends StatelessWidget {
               padding: EdgeInsets.symmetric(vertical: 8),
               child: Center(child: CircularProgressIndicator()),
             ),
-            error: (_, __) => const SizedBox.shrink(),
+            error: (_, _) => const SizedBox.shrink(),
             data: (list) => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -1981,7 +1981,7 @@ class _TabsSection extends StatelessWidget {
                     child: Center(
                         child: CircularProgressIndicator()),
                   ),
-                  error: (_, __) => const Text(
+                  error: (_, _) => const Text(
                       'خطا در بارگذاری نظرات',
                       style: TextStyle(color: Colors.grey)),
                   data: (list) => list.isEmpty
@@ -2096,7 +2096,7 @@ class _RelatedSection extends ConsumerWidget {
               scrollDirection: Axis.horizontal,
               reverse: true,
               itemCount: ids.length,
-              separatorBuilder: (_, __) =>
+              separatorBuilder: (_, _) =>
                   const SizedBox(width: 10),
               itemBuilder: (_, i) {
                 final id = ids[i];
@@ -2112,7 +2112,7 @@ class _RelatedSection extends ConsumerWidget {
                       child: const Center(
                           child: CircularProgressIndicator()),
                     ),
-                    error: (_, __) => const SizedBox.shrink(),
+                    error: (_, _) => const SizedBox.shrink(),
                     data: (p) {
                       if (p == null) {
                         return const SizedBox.shrink();

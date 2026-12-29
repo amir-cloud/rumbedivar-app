@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/result.dart';
 import '../models/cart.dart';
 import '../models/product.dart';
 import 'app_providers.dart';
@@ -59,7 +60,9 @@ class CartNotifier extends StateNotifier<CartState> {
         try {
           final prefs = await SharedPreferences.getInstance();
           await prefs.remove(_key);
-        } catch (_) {}
+        } catch (e) {
+          debugLog(e);
+        }
         state = state.copyWith(loaded: true);
         return;
       }
@@ -69,7 +72,8 @@ class CartNotifier extends StateNotifier<CartState> {
           .where((i) => i.productId != 0 && i.quantity > 0)
           .toList();
       state = CartState(items: list, loaded: true);
-    } catch (_) {
+    } catch (e) {
+      debugLog(e);
       state = state.copyWith(loaded: true);
     }
   }
@@ -79,7 +83,9 @@ class CartNotifier extends StateNotifier<CartState> {
       await _secure.write(
           key: _key,
           value: jsonEncode(state.items.map((e) => e.toJson()).toList()));
-    } catch (_) {}
+    } catch (e) {
+      debugLog(e);
+    }
   }
 
   int _clamp(int qty) {

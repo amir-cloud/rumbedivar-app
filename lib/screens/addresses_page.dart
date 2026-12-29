@@ -387,7 +387,7 @@ class _AddressesPageState extends ConsumerState<AddressesPage> {
       textDirection: TextDirection.rtl,
       child: customer.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, __) => Center(
+        error: (_, _) => Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -704,7 +704,7 @@ class _AddAddressSheetState extends ConsumerState<_AddAddressSheet> {
                   child: ListView.separated(
                     shrinkWrap: true,
                     itemCount: _results.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    separatorBuilder: (_, _) => const Divider(height: 1),
                     itemBuilder: (_, i) {
                       final item = _results[i];
                       return InkWell(

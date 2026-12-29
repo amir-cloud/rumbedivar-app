@@ -96,6 +96,9 @@ class GeocodingService {
   final String _neshanKey;
   final http.Client _client;
 
+  /// Release the underlying HTTP client (wired to Riverpod onDispose).
+  void close() => _client.close();
+
   static const _timeout = Duration(seconds: 8);
   static const _ua = {'User-Agent': 'rumbedivar-app'};
 

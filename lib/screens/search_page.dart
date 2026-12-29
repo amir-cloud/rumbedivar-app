@@ -211,7 +211,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
               controller: _scroll,
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
               itemCount: state.items.length + (state.hasMore ? 1 : 0),
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (_, i) {
                 if (i >= state.items.length) {
                   return const Center(

@@ -60,7 +60,7 @@ GoRouter createRouter(AuthState authState, {String initialLocation = '/splash'})
     routes: [
       GoRoute(
         path: '/',
-        redirect: (_, __) => '/splash',
+        redirect: (_, _) => '/splash',
       ),
       GoRoute(
         path: '/splash',

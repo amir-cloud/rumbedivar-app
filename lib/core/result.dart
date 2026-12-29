@@ -1,3 +1,11 @@
+import 'package:flutter/foundation.dart';
+
+/// Best-effort failures (local persistence/restore) must never crash the
+/// app, but should stay visible in debug builds instead of vanishing.
+void debugLog(Object error) {
+  if (kDebugMode) debugPrint('rumbedivar: $error');
+}
+
 /// Simple Result wrapper to avoid throw-heavy call sites.
 sealed class Result<T> {
   const Result();

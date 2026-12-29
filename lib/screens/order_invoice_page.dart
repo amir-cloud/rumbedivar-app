@@ -61,7 +61,7 @@ class _OrderInvoicePageState extends ConsumerState<OrderInvoicePage> {
         textDirection: TextDirection.rtl,
         child: detail.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, __) => ListView(
+          error: (_, _) => ListView(
             children: [
               const Padding(
                 padding: EdgeInsets.all(32),

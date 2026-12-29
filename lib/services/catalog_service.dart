@@ -110,7 +110,7 @@ class CatalogService {
     return null;
   }
 
-  /// GET /products/attributes/<slug>/terms for variation pickers.
+  /// GET `/products/attributes/<slug>/terms` for variation pickers.
   Future<List<Map<String, dynamic>>> getAttributeTerms(String slug) async {
     try {
       final s = slug.trim();

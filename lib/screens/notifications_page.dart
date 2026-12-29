@@ -105,7 +105,7 @@ class NotificationsPage extends ConsumerWidget {
         onRefresh: () => ref.read(notificationsProvider.notifier).refresh(),
         child: notifications.when(
           loading: () => const SkeletonList(),
-          error: (_, __) => ListView(
+          error: (_, _) => ListView(
             children: [
               Padding(
                 padding: const EdgeInsets.all(32),
@@ -131,7 +131,7 @@ class NotificationsPage extends ConsumerWidget {
             return ListView.separated(
               padding: const EdgeInsets.all(12),
               itemCount: list.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (_, i) {
                 final n = list[i];
                 return Card(

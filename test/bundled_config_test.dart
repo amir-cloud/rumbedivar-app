@@ -68,13 +68,16 @@ void main() {
   });
 
   group('selector toggles (appearance.selectors)', () {
-    test('bundled config.json enables all selectors by default', () async {
+    // The shipped bundled config deliberately disables every demo style
+    // selector (labs stay hidden in demo captures). Parser *defaults*
+    // (missing keys -> enabled) are covered by the tests below.
+    test('bundled config.json disables all selectors as shipped', () async {
       final a = (await loadBundledConfig()).appearance;
-      expect(a.homeSelectorEnabled, isTrue);
-      expect(a.productCardSelectorEnabled, isTrue);
-      expect(a.inputSelectorEnabled, isTrue);
-      expect(a.buttonSelectorEnabled, isTrue);
-      expect(a.anySelectorEnabled, isTrue);
+      expect(a.homeSelectorEnabled, isFalse);
+      expect(a.productCardSelectorEnabled, isFalse);
+      expect(a.inputSelectorEnabled, isFalse);
+      expect(a.buttonSelectorEnabled, isFalse);
+      expect(a.anySelectorEnabled, isFalse);
     });
 
     test('nested snake_case selectors parse, missing keys default true', () {

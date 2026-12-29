@@ -36,7 +36,7 @@ class InputStyleSwitcher extends ConsumerWidget {
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: InputStyle.values.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (_, i) {
               final style = InputStyle.values[i];
               final selected = style == current;
