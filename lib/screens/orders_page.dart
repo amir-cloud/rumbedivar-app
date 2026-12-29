@@ -191,7 +191,7 @@ class _OrdersPageState extends ConsumerState<OrdersPage>
                         '$label • ${o.itemCount} قلم • تاریخ سفارش: ${formatOrderDate(o.date)}'),
                     trailing: PriceText(o.total,
                         currency: currency, decimals: decimals),
-                    onTap: () => context.go('/orders/${o.id}'),
+                    onTap: () => context.push('/orders/${o.id}'),
                   ),
                 );
               },

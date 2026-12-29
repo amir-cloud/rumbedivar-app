@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/router_support.dart';
+
 import '../config/demo_config.dart';
 import '../core/app_error.dart';
 import '../core/persian_date.dart';
@@ -65,7 +67,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
         title: const Text('جزئیات سفارش'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/orders'),
+          onPressed: () => context.popOrGo('/orders'),
         ),
       ),
       body: Directionality(

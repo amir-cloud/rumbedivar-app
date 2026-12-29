@@ -250,7 +250,10 @@ GoRouter createRouter(AuthState authState, {String initialLocation = '/splash'})
           }
           return directionalSlidePage(
             state: state,
-            child: ProductDetailPage(id: id),
+            child: BackFallbackScope(
+              fallback: '/catalog',
+              child: ProductDetailPage(id: id),
+            ),
           );
         },
       ),
@@ -268,7 +271,10 @@ GoRouter createRouter(AuthState authState, {String initialLocation = '/splash'})
           final name = state.extra is String ? state.extra as String : '';
           return directionalSlidePage(
             state: state,
-            child: ProductReviewsPage(productId: id, productName: name),
+            child: BackFallbackScope(
+              fallback: '/product/$id',
+              child: ProductReviewsPage(productId: id, productName: name),
+            ),
           );
         },
       ),
@@ -286,7 +292,10 @@ GoRouter createRouter(AuthState authState, {String initialLocation = '/splash'})
           final name = state.extra is String ? state.extra as String : '';
           return directionalSlidePage(
             state: state,
-            child: SubmitReviewPage(productId: id, productName: name),
+            child: BackFallbackScope(
+              fallback: '/product/$id',
+              child: SubmitReviewPage(productId: id, productName: name),
+            ),
           );
         },
       ),
@@ -303,7 +312,10 @@ GoRouter createRouter(AuthState authState, {String initialLocation = '/splash'})
           }
           return directionalSlidePage(
             state: state,
-            child: BlogPostPage(id: id),
+            child: BackFallbackScope(
+              fallback: '/home',
+              child: BlogPostPage(id: id),
+            ),
           );
         },
       ),
@@ -328,7 +340,10 @@ GoRouter createRouter(AuthState authState, {String initialLocation = '/splash'})
           }
           return directionalSlidePage(
             state: state,
-            child: OrderDetailPage(id: id),
+            child: BackFallbackScope(
+              fallback: '/orders',
+              child: OrderDetailPage(id: id),
+            ),
           );
         },
       ),
@@ -345,7 +360,10 @@ GoRouter createRouter(AuthState authState, {String initialLocation = '/splash'})
           }
           return directionalSlidePage(
             state: state,
-            child: OrderInvoicePage(id: id),
+            child: BackFallbackScope(
+              fallback: '/orders/$id',
+              child: OrderInvoicePage(id: id),
+            ),
           );
         },
       ),

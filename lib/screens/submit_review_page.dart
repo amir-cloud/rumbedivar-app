@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/router_support.dart';
+
 import '../core/app_error.dart';
 import '../providers/app_providers.dart';
 import '../theme/negarshop_theme.dart';
@@ -57,7 +59,7 @@ class _SubmitReviewPageState extends ConsumerState<SubmitReviewPage> {
           );
       ref.invalidate(productReviewsProvider(widget.productId));
       if (!mounted) return;
-      if (context.canPop()) {
+      if (context.isPushedRoute) {
         context.pop();
       } else {
         setState(() => _msg = 'نظر شما ثبت شد و پس از تأیید نمایش داده می‌شود');
@@ -85,13 +87,7 @@ class _SubmitReviewPageState extends ConsumerState<SubmitReviewPage> {
         title: const Text('ثبت دیدگاه'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/product/${widget.productId}');
-            }
-          },
+          onPressed: () => context.popOrGo('/product/${widget.productId}'),
         ),
       ),
       body: Directionality(

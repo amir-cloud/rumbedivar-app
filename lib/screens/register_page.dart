@@ -168,7 +168,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 ),
                 const SizedBox(height: 16),
                 TextButton(
-                  onPressed: () => context.go('/login'),
+                  onPressed: () => context.popOrGo('/login'),
                   style: TextButton.styleFrom(foregroundColor: Colors.white),
                   child: const Text('بازگشت به ورود'),
                 ),
@@ -383,7 +383,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                   width: double.infinity,
                   height: 52,
                   child: OutlinedButton(
-                    onPressed: () => context.go('/login'),
+                    onPressed: () => context.popOrGo('/login'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.white,
                       side: BorderSide(

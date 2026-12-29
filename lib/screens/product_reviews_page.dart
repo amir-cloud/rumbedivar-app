@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/router_support.dart';
+
 import '../providers/app_providers.dart';
 import '../theme/negarshop_theme.dart';
 
@@ -24,13 +26,7 @@ class ProductReviewsPage extends ConsumerWidget {
         title: const Text('دیدگاه‌ها'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/product/$productId');
-            }
-          },
+          onPressed: () => context.popOrGo('/product/$productId'),
         ),
       ),
       bottomNavigationBar: SafeArea(

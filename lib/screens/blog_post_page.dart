@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+
+import '../core/router_support.dart';
 
 import '../providers/app_providers.dart';
 import '../theme/negarshop_theme.dart';
@@ -20,13 +21,7 @@ class BlogPostPage extends ConsumerWidget {
         title: const Text('وبلاگ'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/home');
-            }
-          },
+          onPressed: () => context.popOrGo('/home'),
         ),
       ),
       body: Directionality(

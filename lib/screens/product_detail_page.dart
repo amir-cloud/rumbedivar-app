@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/router_support.dart';
+
 import '../models/order.dart';
 import '../models/product.dart';
 import '../models/product_colors.dart';
@@ -38,13 +40,7 @@ class ProductDetailPage extends ConsumerWidget {
         title: const Text('جزئیات محصول'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/catalog');
-            }
-          },
+          onPressed: () => context.popOrGo('/catalog'),
         ),
         actions: [
           Badge(

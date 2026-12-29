@@ -225,7 +225,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           width: double.infinity,
                           height: 52,
                           child: OutlinedButton(
-                            onPressed: () => context.go('/otp'),
+                            onPressed: () => context.push('/otp'),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: Colors.white,
                               side: BorderSide(color: Colors.white.withValues(alpha: 0.7), width: 1.4),
@@ -318,7 +318,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                             width: double.infinity,
                             height: 52,
                             child: OutlinedButton(
-                              onPressed: () => context.go('/register'),
+                              onPressed: () => context.push('/register'),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: Colors.white,
                                 side: BorderSide(color: Colors.white.withValues(alpha: 0.7), width: 1.4),

@@ -304,7 +304,7 @@ class _OtpLoginPageState extends ConsumerState<OtpLoginPage> {
                     width: double.infinity,
                     height: 52,
                     child: OutlinedButton(
-                      onPressed: () => context.go('/login'),
+                      onPressed: () => context.popOrGo('/login'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.white,
                         side: BorderSide(

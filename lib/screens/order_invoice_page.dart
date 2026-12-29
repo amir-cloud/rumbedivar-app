@@ -2,7 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
+
+import '../core/router_support.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -48,13 +49,7 @@ class _OrderInvoicePageState extends ConsumerState<OrderInvoicePage> {
         title: const Text('فاکتور سفارش'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/orders/$id');
-            }
-          },
+          onPressed: () => context.popOrGo('/orders/$id'),
         ),
       ),
       body: Directionality(
