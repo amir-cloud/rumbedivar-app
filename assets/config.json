@@ -29,6 +29,14 @@
     "favorites": {
       "enabled": 1,
       "title": "محصولات مورد علاقه"
+    },
+    "support": {
+      "faq_enabled": 1,
+      "whatsapp_enabled": 0,
+      "whatsapp_number": "",
+      "chat_enabled": 0,
+      "chat_title": "چت آنلاین",
+      "chat_url": ""
     }
   }
 }

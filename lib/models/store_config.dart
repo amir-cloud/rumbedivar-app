@@ -319,6 +319,57 @@ class MapsConfig {
   }
 }
 
+class SupportConfig {
+  final bool faqEnabled;
+  final bool whatsappEnabled;
+  final String whatsappNumber;
+  final bool chatEnabled;
+  final String chatTitle;
+  final String chatUrl;
+
+  const SupportConfig({
+    this.faqEnabled = true,
+    this.whatsappEnabled = false,
+    this.whatsappNumber = '',
+    this.chatEnabled = false,
+    this.chatTitle = 'چت آنلاین',
+    this.chatUrl = '',
+  });
+
+  factory SupportConfig.fromJson(Map<String, dynamic> json) {
+    final root = json['config'] is Map
+        ? Map<String, dynamic>.from(json['config'] as Map)
+        : json;
+    final data = root['data'] is Map ? root['data'] as Map : root;
+    final support = data['support'] is Map ? data['support'] as Map : const {};
+
+    bool flag(dynamic value, bool fallback) {
+      if (value is bool) return value;
+      if (value is num) return value != 0;
+      if (value is String) {
+        final normalized = value.toLowerCase();
+        if (normalized == '1' || normalized == 'true' || normalized == 'yes') {
+          return true;
+        }
+        if (normalized == '0' || normalized == 'false' || normalized == 'no') {
+          return false;
+        }
+      }
+      return fallback;
+    }
+
+    final rawTitle = (support['chat_title'] ?? '').toString().trim();
+    return SupportConfig(
+      faqEnabled: flag(support['faq_enabled'], true),
+      whatsappEnabled: flag(support['whatsapp_enabled'], false),
+      whatsappNumber: (support['whatsapp_number'] ?? '').toString().trim(),
+      chatEnabled: flag(support['chat_enabled'], false),
+      chatTitle: rawTitle.isEmpty ? 'چت آنلاین' : rawTitle,
+      chatUrl: (support['chat_url'] ?? '').toString().trim(),
+    );
+  }
+}
+
 class AppConfig {
   final bool enableRegistration;
   final bool orderNotesEnabled;
@@ -327,6 +378,7 @@ class AppConfig {
   final FavoritesConfig favorites;
   final LoyaltyConfig loyalty;
   final MapsConfig maps;
+  final SupportConfig support;
   final Map<String, bool> apiToggles;
   final Map<String, bool> filterFlags;
 
@@ -338,6 +390,7 @@ class AppConfig {
     this.favorites = const FavoritesConfig(),
     this.loyalty = const LoyaltyConfig(),
     this.maps = const MapsConfig(),
+    this.support = const SupportConfig(),
     this.apiToggles = const {},
     this.filterFlags = const {},
   });
@@ -415,6 +468,7 @@ class AppConfig {
       favorites: FavoritesConfig.fromJson(data),
       loyalty: LoyaltyConfig.fromJson(data),
       maps: MapsConfig.fromJson(data),
+      support: SupportConfig.fromJson(data),
       apiToggles: toggles,
       filterFlags: filters,
     );
