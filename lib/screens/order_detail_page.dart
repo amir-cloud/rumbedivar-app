@@ -387,15 +387,13 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
                 ),
                 alignment: Alignment.center,
                 child: (!inactive && (allDone || i < current))
-                    ? const Icon(Icons.check, size: 16, color: Colors.white)
+                    ? const Icon(Icons.check, size: 16, color: Colors.black)
                     : Icon(
                         i == current && !inactive
                             ? Icons.circle
                             : Icons.circle_outlined,
                         size: i == current && !inactive ? 10 : 16,
-                        color: i == current && !inactive
-                            ? Colors.white
-                            : Colors.grey,
+                        color: Colors.black,
                       ),
               ),
             ],
@@ -561,7 +559,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
       color: const Color(0xFFF3E4EC),
       alignment: Alignment.center,
       child: const Icon(Icons.image_outlined,
-          size: 32, color: Color(0xFFC30960)),
+          size: 32, color: Colors.black),
     );
   }
 
@@ -572,7 +570,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
       return const Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.check_circle_outline, size: 18, color: Colors.green),
+          Icon(Icons.check_circle_outline, size: 18, color: Colors.black),
           SizedBox(width: 6),
           Text('نظر شما ثبت شد',
               style: TextStyle(
@@ -672,7 +670,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
                     Icon(
                       _txIcon(tx.type),
                       size: 20,
-                      color: Theme.of(context).colorScheme.primary,
+                      color: Colors.black,
                     ),
                     const SizedBox(width: 8),
                     Expanded(

@@ -450,9 +450,20 @@ class MainApp extends ConsumerWidget {
       useMaterial3: true,
       fontFamily: 'IRANSans',
       fontFamilyFallback: const ['Vazirmatn', 'sans-serif'],
+      iconTheme: const IconThemeData(color: Colors.black),
+      primaryIconTheme: const IconThemeData(color: Colors.black),
+      iconButtonTheme: const IconButtonThemeData(
+        style: ButtonStyle(
+          foregroundColor: WidgetStatePropertyAll(Colors.black),
+        ),
+      ),
       // No scrolled-under tint/elevation: bars keep a constant color
       // while content scrolls beneath them.
-      appBarTheme: const AppBarThemeData(scrolledUnderElevation: 0),
+      appBarTheme: const AppBarThemeData(
+        scrolledUnderElevation: 0,
+        iconTheme: IconThemeData(color: Colors.black),
+        actionsIconTheme: IconThemeData(color: Colors.black),
+      ),
       colorScheme: ColorScheme.fromSeed(
         seedColor: const Color(0xFFC30960),
         brightness: Brightness.light,
@@ -462,7 +473,18 @@ class MainApp extends ConsumerWidget {
       useMaterial3: true,
       fontFamily: 'IRANSans',
       fontFamilyFallback: const ['Vazirmatn', 'sans-serif'],
-      appBarTheme: const AppBarThemeData(scrolledUnderElevation: 0),
+      iconTheme: const IconThemeData(color: Colors.black),
+      primaryIconTheme: const IconThemeData(color: Colors.black),
+      iconButtonTheme: const IconButtonThemeData(
+        style: ButtonStyle(
+          foregroundColor: WidgetStatePropertyAll(Colors.black),
+        ),
+      ),
+      appBarTheme: const AppBarThemeData(
+        scrolledUnderElevation: 0,
+        iconTheme: IconThemeData(color: Colors.black),
+        actionsIconTheme: IconThemeData(color: Colors.black),
+      ),
       colorScheme: ColorScheme.fromSeed(
         seedColor: const Color(0xFFC30960),
         brightness: Brightness.dark,

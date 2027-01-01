@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../models/product_prices.dart';
+import '../../theme/negarshop_theme.dart';
 import '../demo_image.dart';
 import '../home_product_card.dart';
 import 'home_content.dart';
@@ -66,12 +67,12 @@ class _Header extends StatelessWidget {
               const Spacer(),
               InkWell(
                 onTap: () => context.push('/search'),
-                child: Icon(Icons.search, color: fg),
+                child: Icon(Icons.search, color: Colors.black),
               ),
               const SizedBox(width: 16),
               InkWell(
                 onTap: () => context.push('/cart'),
-                child: Icon(Icons.shopping_bag_outlined, color: fg),
+                child: Icon(Icons.shopping_bag_outlined, color: Colors.black),
               ),
             ],
           ),
@@ -198,7 +199,7 @@ class _SectionTitle extends StatelessWidget {
                 // arrow_forward auto-flips in RTL (matchTextDirection on the
                 // IconData); arrow_back would flip to point right in RTL.
                 Icon(Icons.arrow_forward,
-                    size: 14, color: dark ? Colors.white60 : _muted),
+                    size: 14, color: Colors.black),
               ],
             ),
           ),
@@ -293,7 +294,7 @@ class _HomeProductCard extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const Icon(Icons.star_rounded,
-                              color: Color(0xFFFFB547), size: 13),
+                              color: NegarColors.star, size: 13),
                           const SizedBox(width: 2),
                           Flexible(
                             child: Text(p.rating.toStringAsFixed(1),
@@ -749,7 +750,7 @@ class _SalePanel extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(Icons.local_offer_outlined, size: 42, color: _brand),
+            Icon(Icons.local_offer_outlined, size: 42, color: Colors.black),
           ],
         ),
       ),
@@ -809,7 +810,7 @@ class _Tile extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.grid_view_rounded, color: _brand),
+            const Icon(Icons.grid_view_rounded, color: Colors.black),
             const SizedBox(height: 5),
             Text(category.name,
                 style: const TextStyle(
@@ -1007,13 +1008,13 @@ class _GradientHome extends StatelessWidget {
                     InkWell(
                         onTap: () => context.push('/search'),
                         child: const Icon(Icons.search,
-                            color: Colors.white)),
+                            color: Colors.black)),
                     const SizedBox(width: 14),
                     InkWell(
                         onTap: () => context.push('/cart'),
                         child: const Icon(
                             Icons.shopping_bag_outlined,
-                            color: Colors.white)),
+                            color: Colors.black)),
                   ],
                 ),
                 const SizedBox(height: 32),
@@ -1121,7 +1122,7 @@ class _CompactHome extends StatelessWidget {
                     )
                   else
                     const Icon(Icons.shopping_bag_outlined,
-                        size: 48, color: _brand),
+                        size: 48, color: Colors.black),
                 ],
               ),
             ),
@@ -1211,7 +1212,7 @@ class _EditorialHome extends StatelessWidget {
                         right: 18,
                         bottom: 8,
                         child: Icon(Icons.spa_outlined,
-                            size: 110, color: _brand)),
+                            size: 110, color: Colors.black)),
                   Positioned(
                     right: 18,
                     top: 20,

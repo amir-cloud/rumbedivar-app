@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../models/product.dart';
 import '../../providers/cart_provider.dart';
+import '../../theme/negarshop_theme.dart';
 import '../demo_image.dart';
 import 'card_style.dart';
 
@@ -142,7 +143,7 @@ class _RatingRow extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.star_rounded, color: Color(0xFFFFB547), size: 17),
+        const Icon(Icons.star_rounded, color: NegarColors.star, size: 17),
         const SizedBox(width: 2),
         Text(info.rating.toStringAsFixed(1),
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
@@ -187,7 +188,7 @@ class _AddButton extends StatelessWidget {
         child: const Padding(
           padding: EdgeInsets.all(12),
           child: Icon(Icons.add_shopping_cart_rounded,
-              size: 19, color: Colors.white),
+              size: 19, color: Colors.black),
         ),
       ),
     );
@@ -213,7 +214,7 @@ class _FavButtonState extends State<_FavButton> {
         padding: EdgeInsets.zero,
         iconSize: 18,
         icon: Icon(_fav ? Icons.favorite : Icons.favorite_border,
-            color: _fav ? const Color(0xFFE84D67) : const Color(0xFF33364A)),
+            color: Colors.black),
         onPressed: () => setState(() => _fav = !_fav),
       ),
     );
@@ -649,7 +650,7 @@ class CompactCard extends StatelessWidget {
               isRtl
                   ? Icons.chevron_left_rounded
                   : Icons.chevron_right_rounded,
-              color: Colors.black45),
+              color: Colors.black),
         ],
       ),
     );

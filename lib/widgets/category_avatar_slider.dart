@@ -78,7 +78,7 @@ class CategoryAvatarSlider extends StatelessWidget {
                           Icon(
                             Icons.arrow_forward,
                             size: 14,
-                            color: Color(0xFF777777),
+                            color: Colors.black,
                             textDirection: TextDirection.rtl,
                           ),
                         ],

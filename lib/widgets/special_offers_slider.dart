@@ -51,7 +51,7 @@ class SpecialOffersSlider extends StatelessWidget {
             Row(
               children: [
                 const Icon(Icons.local_offer_outlined,
-                    color: Colors.white, size: 22),
+                    color: Colors.black, size: 22),
                 const SizedBox(width: 8),
                 const Expanded(
                   child: Text(
@@ -85,7 +85,7 @@ class SpecialOffersSlider extends StatelessWidget {
                         Icon(
                           Icons.arrow_forward,
                           size: 16,
-                          color: Colors.white,
+                          color: Colors.black,
                           textDirection: TextDirection.rtl,
                         ),
                       ],
@@ -162,7 +162,7 @@ class SpecialOffersSlider extends StatelessWidget {
                 ),
                 child: const Icon(
                   Icons.arrow_forward,
-                  color: _offerRed,
+                  color: Colors.black,
                   size: 24,
                   textDirection: TextDirection.rtl,
                 ),

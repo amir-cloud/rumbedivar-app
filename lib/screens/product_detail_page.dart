@@ -239,7 +239,7 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(Icons.check,
-                      size: 16, color: NegarColors.inStock),
+                      size: 16, color: Colors.black),
                 ),
                 const SizedBox(width: 8),
                 const Expanded(
@@ -602,7 +602,7 @@ class _GalleryCard extends StatelessWidget {
               child: Row(
                 children: [
                   const Icon(Icons.bolt,
-                      size: 18, color: NegarColors.sale),
+                      size: 18, color: NegarColors.warning),
                   const SizedBox(width: 6),
                   const Text('پیشنهاد شگفت‌انگیز',
                       style: TextStyle(
@@ -626,7 +626,7 @@ class _GalleryCard extends StatelessWidget {
                     ),
                   const SizedBox(width: 6),
                   const Icon(Icons.schedule,
-                      size: 18, color: NegarColors.sale),
+                      size: 18, color: Colors.black),
                 ],
               ),
             ),
@@ -641,7 +641,7 @@ class _GalleryCard extends StatelessWidget {
                 child: !hasGallery
                     ? const Center(
                         child: Icon(Icons.image_outlined,
-                            size: 64, color: NegarColors.brand))
+                            size: 64, color: Colors.black))
                     : PageView.builder(
                         controller: controller,
                         itemCount: gallery.length,
@@ -793,7 +793,7 @@ class _ToolBtn extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(8),
             child: Icon(icon,
-                size: 18, color: color ?? NegarColors.dark),
+                size: 18, color: Colors.black),
           ),
         ),
       ),
@@ -823,7 +823,7 @@ class _TitleBox extends StatelessWidget {
           // Category crumbs tap through to their category page.
           Builder(builder: (context) {
             const sep = Icon(Icons.chevron_right,
-                size: 14, color: NegarColors.muted);
+                size: 14, color: Colors.black);
             Widget crumb(String label,
                 {VoidCallback? onTap, bool isCurrent = false}) {
               final text = Text(
@@ -854,7 +854,7 @@ class _TitleBox extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.home_outlined,
-                          size: 16, color: NegarColors.muted),
+                          size: 16, color: Colors.black),
                       SizedBox(width: 4),
                       Text('خانه',
                           style: TextStyle(
@@ -1003,7 +1003,7 @@ class _TitleBox extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const Icon(Icons.chat_bubble_outline,
-                          size: 16, color: NegarColors.muted),
+                          size: 16, color: Colors.black),
                       const SizedBox(width: 4),
                       Text(
                         product.ratingCount > 0
@@ -1025,7 +1025,7 @@ class _TitleBox extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.help_outline,
-                          size: 16, color: NegarColors.muted),
+                          size: 16, color: Colors.black),
                       SizedBox(width: 4),
                       Text('پرسش و پاسخ',
                           style: TextStyle(
@@ -1157,9 +1157,7 @@ class _VariantsBox extends StatelessWidget {
         child: isSel
             ? Icon(Icons.check,
                 size: 18,
-                color: color.computeLuminance() > 0.5
-                    ? Colors.black54
-                    : Colors.white)
+                color: Colors.black)
             : null,
       ),
     );
@@ -1196,7 +1194,7 @@ class _VariantsBox extends StatelessWidget {
         children: [
           const Row(
             children: [
-              Icon(Icons.tune_outlined, size: 18, color: NegarColors.brand),
+              Icon(Icons.tune_outlined, size: 18, color: Colors.black),
               SizedBox(width: 6),
               Text('رنگ‌بندی و ویژگی‌ها',
                   style:
@@ -1230,7 +1228,7 @@ class _IntroBox extends StatelessWidget {
           const Row(
             children: [
               Icon(Icons.article_outlined,
-                  size: 18, color: NegarColors.brand),
+                  size: 18, color: Colors.black),
               SizedBox(width: 6),
               Text('معرفی کالا',
                   style:
@@ -1248,7 +1246,7 @@ class _IntroBox extends StatelessWidget {
             const Row(
               children: [
                 Icon(Icons.menu_book_outlined,
-                    size: 16, color: NegarColors.brandDark),
+                    size: 16, color: Colors.black),
                 SizedBox(width: 6),
                 Text('روش استفاده',
                     style: TextStyle(
@@ -1286,7 +1284,7 @@ class _TechSpecsBox extends StatelessWidget {
           const Row(
             children: [
               Icon(Icons.list_alt_outlined,
-                  size: 18, color: NegarColors.brand),
+                  size: 18, color: Colors.black),
               SizedBox(width: 6),
               Text('مشخصات کالا',
                   style:
@@ -1339,7 +1337,7 @@ class _SellerBox extends StatelessWidget {
           const Row(
             children: [
               Icon(Icons.store_outlined,
-                  size: 18, color: NegarColors.brand),
+                  size: 18, color: Colors.black),
               SizedBox(width: 6),
               Text('اطلاعات فروشنده',
                   style:
@@ -1385,7 +1383,7 @@ class _TermsBox extends StatelessWidget {
           Row(
             children: [
               const Icon(Icons.policy_outlined,
-                  size: 18, color: NegarColors.brand),
+                  size: 18, color: Colors.black),
               const SizedBox(width: 6),
               Text(config.displayTitle,
                   style: const TextStyle(
@@ -1441,7 +1439,7 @@ class _ServicesBox extends StatelessWidget {
           const Row(
             children: [
               Icon(Icons.home_repair_service_outlined,
-                  size: 18, color: NegarColors.brand),
+                  size: 18, color: Colors.black),
               SizedBox(width: 6),
               Text('خدمات کالا',
                   style:
@@ -1455,7 +1453,7 @@ class _ServicesBox extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Icon(Icons.check_circle_outline,
-                    size: 18, color: NegarColors.brandDark),
+                    size: 18, color: Colors.black),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
@@ -1518,7 +1516,7 @@ class _PaymentMethodsBox extends StatelessWidget {
           const Row(
             children: [
               Icon(Icons.payments_outlined,
-                  size: 18, color: NegarColors.brand),
+                  size: 18, color: Colors.black),
               SizedBox(width: 6),
               Text('روش پرداخت',
                   style:
@@ -1541,7 +1539,7 @@ class _PaymentMethodsBox extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(_iconFor(list[i].id),
-                          size: 20, color: NegarColors.brandDark),
+                          size: 20, color: Colors.black),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Column(
@@ -1597,7 +1595,7 @@ class _CartStepper extends StatelessWidget {
         children: [
           IconButton(
             tooltip: 'کم کردن',
-            icon: const Icon(Icons.remove, color: NegarColors.brandDark),
+            icon: const Icon(Icons.remove, color: Colors.black),
             iconSize: 20,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
@@ -1620,7 +1618,7 @@ class _CartStepper extends StatelessWidget {
           ),
           IconButton(
             tooltip: 'افزودن',
-            icon: const Icon(Icons.add, color: NegarColors.brandDark),
+            icon: const Icon(Icons.add, color: Colors.black),
             iconSize: 20,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
@@ -1705,7 +1703,7 @@ class _CartBox extends StatelessWidget {
               child: const Row(
                 children: [
                   Icon(Icons.warning_amber_outlined,
-                      size: 18, color: NegarColors.sale),
+                      size: 18, color: Colors.black),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text('فقط ۱ عدد باقی مانده است',
@@ -1725,7 +1723,7 @@ class _CartBox extends StatelessWidget {
             Row(
               children: [
                 const Icon(Icons.monetization_on_outlined,
-                    size: 16, color: NegarColors.warning),
+                    size: 16, color: Colors.black),
                 const SizedBox(width: 6),
                 Text('${p.clubPoints} امتیاز کلاب',
                     style: const TextStyle(fontSize: 12.5)),
@@ -1743,7 +1741,7 @@ class _CartBox extends StatelessWidget {
               child: Row(
                 children: [
                   const Icon(Icons.local_shipping_outlined,
-                      size: 20, color: NegarColors.brand),
+                      size: 20, color: Colors.black),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Column(
@@ -1775,7 +1773,7 @@ class _CartBox extends StatelessWidget {
               child: const Row(
                 children: [
                   Icon(Icons.local_shipping_outlined,
-                      size: 20, color: NegarColors.brand),
+                      size: 20, color: Colors.black),
                   SizedBox(width: 8),
                   Expanded(
                     child: Column(
@@ -1837,7 +1835,7 @@ class _MetaRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: NegarColors.muted),
+          Icon(icon, size: 16, color: Colors.black),
           const SizedBox(width: 6),
           if (title.isNotEmpty)
             Text(title,
@@ -1882,7 +1880,7 @@ class _FeaturesStrip extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(e.$1,
-                          size: 22, color: NegarColors.brand),
+                          size: 22, color: Colors.black),
                       const SizedBox(height: 4),
                       Text(e.$2,
                           textAlign: TextAlign.center,
@@ -2020,7 +2018,18 @@ class _TabsSection extends StatelessWidget {
                                       subtitle:
                                           Text(r.review),
                                       trailing:
-                                          Text('★ ${r.rating}'),
+                                          Text.rich(
+                                            TextSpan(
+                                              children: [
+                                                const TextSpan(
+                                                  text: '★ ',
+                                                  style: TextStyle(
+                                                      color: NegarColors.star),
+                                                ),
+                                                TextSpan(text: '${r.rating}'),
+                                              ],
+                                            ),
+                                          ),
                                     ),
                                   ))
                               .toList(),
@@ -2080,7 +2089,7 @@ class _AccTile extends StatelessWidget {
       shape: const Border(),
       collapsedShape: const Border(),
       leading:
-          icon != null ? Icon(icon, color: NegarColors.brand) : null,
+          icon != null ? Icon(icon, color: Colors.black) : null,
       title: Text(title,
           style: const TextStyle(
               fontSize: 14, fontWeight: FontWeight.w700)),

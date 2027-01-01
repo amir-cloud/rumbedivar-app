@@ -340,7 +340,7 @@ class _OtpLoginPageState extends ConsumerState<OtpLoginPage> {
       labelText: label,
       labelStyle: TextStyle(color: Colors.white.withValues(alpha: 0.95)),
       floatingLabelStyle: const TextStyle(color: Colors.white),
-      prefixIcon: Icon(icon, color: Colors.white),
+      prefixIcon: Icon(icon, color: Colors.black),
       filled: true,
       fillColor: Colors.white.withValues(alpha: 0.12),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),

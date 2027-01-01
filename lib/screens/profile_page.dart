@@ -121,7 +121,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 child: ListTile(
                   leading: Transform.flip(
                     flipX: true,
-                    child: Icon(Icons.logout, color: scheme.error),
+                    child: Icon(Icons.logout, color: Colors.black),
                   ),
                   title: Text('خروج', style: TextStyle(color: scheme.error)),
                   onTap: _logout,

@@ -23,7 +23,7 @@ class ReviewsQaPage extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Icon(Icons.rate_review_outlined,
-                      size: 40, color: NegarColors.muted),
+                      size: 40, color: Colors.black),
                   const SizedBox(height: 8),
                   const Text('هنوز دیدگاهی ثبت نکرده‌اید',
                       textAlign: TextAlign.center),
@@ -65,9 +65,7 @@ class ReviewsQaPage extends ConsumerWidget {
                       for (var s = 1; s <= 5; s++)
                         Icon(Icons.star,
                             size: 15,
-                            color: s <= r.rating
-                                ? NegarColors.star
-                                : NegarColors.cardBorder),
+                            color: NegarColors.star),
                     ],
                   ),
                   const SizedBox(height: 6),
@@ -97,7 +95,7 @@ class ReviewsQaPage extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Icon(Icons.help_outline,
-                    size: 40, color: NegarColors.muted),
+                    size: 40, color: Colors.black),
                 const SizedBox(height: 8),
                 const Text(
                   'برای ثبت پرسش، به صفحه هر محصول بروید و در بخش «پرسش و پاسخ» سؤال خود را بپرسید؛ پاسخ‌ها همان‌جا زیر هر محصول نمایش داده می‌شوند.',

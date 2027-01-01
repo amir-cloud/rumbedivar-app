@@ -33,7 +33,7 @@ class BlogSection extends ConsumerWidget {
               const Row(
                 children: [
                   Icon(Icons.article_outlined,
-                      size: 20, color: NegarColors.brand),
+                      size: 20, color: Colors.black),
                   SizedBox(width: 6),
                   Text('وبلاگ',
                       style: TextStyle(
@@ -106,7 +106,7 @@ class _BlogCard extends StatelessWidget {
                     Row(
                       children: [
                         const Icon(Icons.calendar_today_outlined,
-                            size: 13, color: NegarColors.muted),
+                            size: 13, color: Colors.black),
                         const SizedBox(width: 4),
                         Text(post.date,
                             style: const TextStyle(

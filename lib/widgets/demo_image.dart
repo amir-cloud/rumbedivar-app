@@ -40,7 +40,7 @@ class DemoImage extends StatelessWidget {
       child: const Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.image_outlined, size: 48, color: Color(0xFFC30960)),
+          Icon(Icons.image_outlined, size: 48, color: Colors.black),
           SizedBox(height: 4),
           Text('پیش‌نمایش نمایشی',
               style: TextStyle(fontSize: 11, color: Color(0xFF8A2453)),

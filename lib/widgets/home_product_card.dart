@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/product_colors.dart';
 import '../models/product_prices.dart';
+import '../theme/negarshop_theme.dart';
 import 'demo_image.dart';
 
 /// Text with a very thin (0.5px) hairline drawn across its middle —
@@ -118,7 +119,7 @@ class HomeProductCard extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   const Icon(Icons.star_rounded,
-                                      color: Color(0xFFFFB547), size: 13),
+                                      color: NegarColors.star, size: 13),
                                   const SizedBox(width: 2),
                                   Flexible(
                                     child: Text(

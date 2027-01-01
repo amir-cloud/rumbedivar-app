@@ -357,7 +357,7 @@ class _AddressesPageState extends ConsumerState<AddressesPage> {
           child: Column(
             children: [
               const Icon(Icons.location_off_outlined,
-                  size: 64, color: NegarColors.muted),
+                  size: 64, color: Colors.black),
               const SizedBox(height: 12),
               const Text('هنوز آدرسی ثبت نشده است',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
@@ -714,7 +714,7 @@ class _AddAddressSheetState extends ConsumerState<_AddAddressSheet> {
                           child: Row(
                             children: [
                               const Icon(Icons.location_on_outlined,
-                                  size: 16, color: NegarColors.sale),
+                                  size: 16, color: Colors.black),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
@@ -738,7 +738,7 @@ class _AddAddressSheetState extends ConsumerState<_AddAddressSheet> {
                 child: Row(
                   children: [
                     const Icon(Icons.check_circle_outline,
-                        size: 16, color: NegarColors.inStock),
+                        size: 16, color: Colors.black),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(_selectedDisplay!,
@@ -794,7 +794,7 @@ class _AddAddressSheetState extends ConsumerState<_AddAddressSheet> {
                             width: 44,
                             height: 44,
                             child: const Icon(Icons.location_on,
-                                size: 40, color: NegarColors.sale),
+                                size: 40, color: Colors.black),
                           ),
                         ],
                       ),

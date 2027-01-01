@@ -102,9 +102,7 @@ class ProductReviewsPage extends ConsumerWidget {
                                   for (var i = 1; i <= 5; i++)
                                     Icon(Icons.star,
                                         size: 16,
-                                        color: i <= avg.round()
-                                            ? NegarColors.star
-                                            : NegarColors.cardBorder),
+                                        color: NegarColors.star),
                                 ],
                               ),
                               const SizedBox(height: 4),
@@ -144,7 +142,18 @@ class ProductReviewsPage extends ConsumerWidget {
                               ? r.reviewer
                               : 'کاربر'),
                           subtitle: Text(r.review),
-                          trailing: Text('★ ${r.rating}'),
+                          trailing: Text.rich(
+                            TextSpan(
+                              children: [
+                                const TextSpan(
+                                  text: '★ ',
+                                  style:
+                                      TextStyle(color: NegarColors.star),
+                                ),
+                                TextSpan(text: '${r.rating}'),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                 ],

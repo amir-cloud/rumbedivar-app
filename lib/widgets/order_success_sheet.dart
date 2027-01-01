@@ -209,7 +209,7 @@ class _OrderSuccessSheetState extends State<_OrderSuccessSheet>
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(Icons.check_circle,
-                                      size: 16, color: Colors.green),
+                                      size: 16, color: Colors.black),
                                   SizedBox(width: 6),
                                   Text(
                                     'تخفیف اپ روی این سفارش اعمال شد',

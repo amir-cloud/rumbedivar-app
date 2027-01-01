@@ -10,7 +10,6 @@ import 'package:rumbedivar/models/product.dart';
 import 'package:rumbedivar/models/store_config.dart';
 import 'package:rumbedivar/screens/favorites_page.dart';
 import 'package:rumbedivar/screens/product_detail_page.dart';
-import 'package:rumbedivar/theme/negarshop_theme.dart';
 import 'package:rumbedivar/widgets/button_styles/styled_button.dart';
 import 'package:rumbedivar/widgets/home_product_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -137,7 +136,7 @@ void main() {
     final snack = tester.widget<SnackBar>(find.byType(SnackBar));
     expect(snack.backgroundColor, Colors.white);
     final tick = tester.widget<Icon>(find.byIcon(Icons.check));
-    expect(tick.color, NegarColors.inStock);
+    expect(tick.color, Colors.black);
     expect(
       (tester.getCenter(find.text('به سبد اضافه شد')).dy -
               tester.getCenter(find.text('برو به سبد خرید')).dy)

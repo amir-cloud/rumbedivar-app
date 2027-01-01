@@ -9,6 +9,7 @@ import '../core/persian_date.dart';
 import '../models/landing.dart';
 import '../models/loyalty.dart';
 import '../providers/app_providers.dart';
+import '../theme/negarshop_theme.dart';
 import '../widgets/home_slider.dart';
 import '../widgets/price.dart';
 import '../widgets/skeleton.dart';
@@ -179,7 +180,7 @@ class _LoyaltyClubPageState extends ConsumerState<LoyaltyClubPage> {
             color: scheme.primaryContainer,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Icon(icon, size: 22, color: scheme.onPrimaryContainer),
+          child: Icon(icon, size: 22, color: Colors.black),
         ),
         const SizedBox(width: 10),
         Text(
@@ -232,7 +233,7 @@ class _LoyaltyClubPageState extends ConsumerState<LoyaltyClubPage> {
             child: Icon(
               Icons.emoji_events_outlined,
               size: 34,
-              color: scheme.onPrimary,
+              color: Colors.black,
             ),
           ),
           const SizedBox(width: 16),
@@ -276,6 +277,7 @@ class _LoyaltyClubPageState extends ConsumerState<LoyaltyClubPage> {
   Widget _missionCard(BuildContext context, LoyaltyMission m) {
     final scheme = Theme.of(context).colorScheme;
     final busy = _busyId == m.id;
+    final icon = _iconFor(m.icon, fallback: Icons.flag_outlined);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -288,8 +290,10 @@ class _LoyaltyClubPageState extends ConsumerState<LoyaltyClubPage> {
                 CircleAvatar(
                   backgroundColor: scheme.primaryContainer,
                   child: Icon(
-                    _iconFor(m.icon, fallback: Icons.flag_outlined),
-                    color: scheme.onPrimaryContainer,
+                    icon,
+                    color: icon == Icons.star_outline
+                        ? NegarColors.star
+                        : Colors.black,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -339,7 +343,7 @@ class _LoyaltyClubPageState extends ConsumerState<LoyaltyClubPage> {
                     avatar: Icon(
                       Icons.check_circle,
                       size: 18,
-                      color: scheme.primary,
+                      color: Colors.black,
                     ),
                     label: const Text('دریافت شده'),
                   )
@@ -383,6 +387,7 @@ class _LoyaltyClubPageState extends ConsumerState<LoyaltyClubPage> {
     final scheme = Theme.of(context).colorScheme;
     final afford = r.canAfford(balance);
     final busy = _busyId == r.id;
+    final icon = _iconFor(r.icon, fallback: Icons.local_offer_outlined);
     final label = _discountLabel(
       label: '',
       discountType: r.discountType,
@@ -402,8 +407,10 @@ class _LoyaltyClubPageState extends ConsumerState<LoyaltyClubPage> {
                 CircleAvatar(
                   backgroundColor: scheme.primaryContainer,
                   child: Icon(
-                    _iconFor(r.icon, fallback: Icons.local_offer_outlined),
-                    color: scheme.onPrimaryContainer,
+                    icon,
+                    color: icon == Icons.star_outline
+                        ? NegarColors.star
+                        : Colors.black,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -556,7 +563,7 @@ class _LoyaltyClubPageState extends ConsumerState<LoyaltyClubPage> {
           child: Icon(
             h.isEarn ? Icons.arrow_upward : Icons.arrow_downward,
             size: 18,
-            color: color,
+            color: Colors.black,
           ),
         ),
         title: Text(h.title.isNotEmpty ? h.title : h.type),
@@ -595,7 +602,7 @@ class _LoyaltyClubPageState extends ConsumerState<LoyaltyClubPage> {
               Icon(
                 Icons.card_membership_outlined,
                 size: 56,
-                color: scheme.onSurfaceVariant,
+                color: Colors.black,
               ),
               const SizedBox(height: 16),
               const Text(

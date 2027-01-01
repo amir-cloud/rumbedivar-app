@@ -30,7 +30,7 @@ void _showSupportMenu(BuildContext context, SupportConfig support) {
     final whatsappUri = Uri.https('wa.me', '/$phone');
     options.add(
       ListTile(
-        leading: const Icon(Icons.chat, color: Color(0xFF25D366)),
+        leading: const Icon(Icons.chat, color: Colors.black),
         title: const Text('واتساپ'),
         onTap: () {
           Navigator.of(context).pop();

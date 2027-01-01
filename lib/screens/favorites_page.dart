@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../providers/app_providers.dart';
-import '../theme/negarshop_theme.dart';
 import '../widgets/demo_image.dart';
 import '../widgets/price.dart';
 
@@ -16,7 +15,7 @@ class FavoritesPage extends ConsumerWidget {
     return ListView(
       children: [
         const SizedBox(height: 96),
-        const Icon(Icons.favorite_border, size: 64, color: NegarColors.muted),
+        const Icon(Icons.favorite_border, size: 64, color: Colors.black),
         const SizedBox(height: 12),
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 32),
@@ -114,7 +113,7 @@ class FavoritesPage extends ConsumerWidget {
                               IconButton(
                                 tooltip: 'حذف از علاقه‌مندی‌ها',
                                 icon: const Icon(Icons.favorite,
-                                    color: NegarColors.sale),
+                                    color: Colors.black),
                                 onPressed: () => ref
                                     .read(favoritesProvider.notifier)
                                     .toggle(p.id),

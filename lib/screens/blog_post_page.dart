@@ -91,14 +91,14 @@ class BlogPostPage extends ConsumerWidget {
                   Row(
                     children: [
                       const Icon(Icons.person_outline,
-                          size: 16, color: NegarColors.muted),
+                          size: 16, color: Colors.black),
                       const SizedBox(width: 4),
                       Text(p.author,
                           style: const TextStyle(
                               fontSize: 12.5, color: NegarColors.muted)),
                       const SizedBox(width: 16),
                       const Icon(Icons.calendar_today_outlined,
-                          size: 15, color: NegarColors.muted),
+                          size: 15, color: Colors.black),
                       const SizedBox(width: 4),
                       Text(p.date,
                           style: const TextStyle(

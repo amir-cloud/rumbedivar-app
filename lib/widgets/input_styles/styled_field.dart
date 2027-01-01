@@ -271,9 +271,9 @@ class StyledField {
   static Widget? _icon(InputStyle s, IconData? icon, {double size = 22}) {
     if (icon == null) return null;
     return switch (s) {
-      InputStyle.dark => Icon(icon, size: size, color: _gold),
+      InputStyle.dark => Icon(icon, size: size, color: Colors.black),
       InputStyle.current => Icon(icon, size: size),
-      _ => Icon(icon, size: size, color: const Color(0xFF6B6B6B)),
+      _ => Icon(icon, size: size, color: Colors.black),
     };
   }
 }

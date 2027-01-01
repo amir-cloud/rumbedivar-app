@@ -70,7 +70,7 @@ class NotificationsPage extends ConsumerWidget {
                 child: Icon(
                   Icons.notifications_none_outlined,
                   size: 48,
-                  color: scheme.onSurfaceVariant,
+                  color: Colors.black,
                 ),
               ),
               const SizedBox(height: 16),
@@ -140,9 +140,7 @@ class NotificationsPage extends ConsumerWidget {
                       n.isRead
                           ? Icons.notifications_none_outlined
                           : Icons.notifications,
-                      color: n.isRead
-                          ? null
-                          : Theme.of(context).colorScheme.primary,
+                      color: Colors.black,
                     ),
                     title: Text(
                       n.title,
