@@ -78,6 +78,8 @@ class AppearanceConfig {
   final String productCardStyle;
   final String inputStyle;
   final String buttonStyle;
+  final String? homeBackgroundColor;
+  final String? pageBackgroundColor;
   final bool homeSelectorEnabled;
   final bool productCardSelectorEnabled;
   final bool inputSelectorEnabled;
@@ -88,6 +90,8 @@ class AppearanceConfig {
     this.productCardStyle = 'ecommerce',
     this.inputStyle = 'current',
     this.buttonStyle = 'current',
+    this.homeBackgroundColor,
+    this.pageBackgroundColor,
     this.homeSelectorEnabled = true,
     this.productCardSelectorEnabled = true,
     this.inputSelectorEnabled = true,
@@ -102,14 +106,22 @@ class AppearanceConfig {
       buttonSelectorEnabled;
 
   factory AppearanceConfig.fromJson(Map<String, dynamic> json) {
-    final data = json['data'] is Map<String, dynamic>
-        ? json['data'] as Map<String, dynamic>
+    final root = json['config'] is Map
+        ? Map<String, dynamic>.from(json['config'] as Map)
         : json;
+    final data = root['data'] is Map<String, dynamic>
+        ? root['data'] as Map<String, dynamic>
+        : root;
     final appearance =
         data['appearance'] is Map ? data['appearance'] as Map : const {};
     String pick(String snake, String camel, String fallback) {
       final v = appearance[snake] ?? appearance[camel] ?? data[snake] ?? data[camel];
       return v is String && v.isNotEmpty ? v : fallback;
+    }
+
+    String? pickColor(String snake, String camel) {
+      final value = appearance[snake] ?? appearance[camel];
+      return value is String && value.trim().isNotEmpty ? value.trim() : null;
     }
 
     final selectors = appearance['selectors'] is Map
@@ -133,6 +145,10 @@ class AppearanceConfig {
           pick('product_card_style', 'productCardStyle', 'ecommerce'),
       inputStyle: pick('input_style', 'inputStyle', 'current'),
       buttonStyle: pick('button_style', 'buttonStyle', 'current'),
+      homeBackgroundColor:
+          pickColor('home_background_color', 'homeBackgroundColor'),
+      pageBackgroundColor:
+          pickColor('page_background_color', 'pageBackgroundColor'),
       homeSelectorEnabled: pickFlag('home_style', 'homeStyle'),
       productCardSelectorEnabled:
           pickFlag('product_card_style', 'productCardStyle'),
@@ -327,9 +343,12 @@ class AppConfig {
   });
 
   factory AppConfig.fromJson(Map<String, dynamic> json) {
-    final data = json['data'] is Map<String, dynamic>
-        ? json['data'] as Map<String, dynamic>
+    final root = json['config'] is Map
+        ? Map<String, dynamic>.from(json['config'] as Map)
         : json;
+    final data = root['data'] is Map<String, dynamic>
+        ? root['data'] as Map<String, dynamic>
+        : root;
     bool flag(dynamic v, bool fallback) {
       if (v is bool) return v;
       if (v is num) return v != 0;

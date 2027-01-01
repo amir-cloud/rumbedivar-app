@@ -15,8 +15,13 @@ class BlogPostPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final post = ref.watch(blogPostProvider(id));
+    final pageBackground = parseHexColor(ref.watch(bootProvider).maybeWhen(
+          data: (b) => b.config.appearance.pageBackgroundColor,
+          orElse: () => null,
+        )) ??
+        NegarColors.pageBg;
     return Scaffold(
-      backgroundColor: NegarColors.pageBg,
+      backgroundColor: pageBackground,
       appBar: AppBar(
         title: const Text('وبلاگ'),
         leading: IconButton(

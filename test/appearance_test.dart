@@ -13,6 +13,7 @@ import 'package:rumbedivar/main.dart';
 import 'package:rumbedivar/models/landing.dart';
 import 'package:rumbedivar/models/store_config.dart';
 import 'package:rumbedivar/providers/app_providers.dart';
+import 'package:rumbedivar/theme/negarshop_theme.dart';
 import 'package:rumbedivar/widgets/button_styles/button_style.dart';
 import 'package:rumbedivar/widgets/home_styles/home_style.dart';
 import 'package:rumbedivar/widgets/home_styles/home_style_homes.dart';
@@ -35,6 +36,8 @@ class _StyledStoreService extends DemoStoreService {
           productCardStyle: 'dark',
           inputStyle: 'pill',
           buttonStyle: 'neon',
+          homeBackgroundColor: '#123456',
+          pageBackgroundColor: '#654321',
         ),
       ),
       landing: demoLanding,
@@ -131,6 +134,30 @@ void main() {
       });
       expect(c.appearance.buttonStyle, 'pill');
     });
+
+    test('parses colors from the WordPress config response envelope', () {
+      final config = AppConfig.fromJson({
+        'success': true,
+        'config': {
+          'appearance': {
+            'home_background_color': '#123456',
+            'page_background_color': '#ABCDEF',
+          },
+        },
+      });
+
+      expect(config.appearance.homeBackgroundColor, '#123456');
+      expect(config.appearance.pageBackgroundColor, '#ABCDEF');
+      expect(parseHexColor(config.appearance.homeBackgroundColor),
+          const Color(0xFF123456));
+      expect(parseHexColor(config.appearance.pageBackgroundColor),
+          const Color(0xFFABCDEF));
+    });
+
+    test('invalid background color falls back instead of throwing', () {
+      expect(parseHexColor('not-a-color'), isNull);
+      expect(parseHexColor('#ABC'), const Color(0xFFAABBCC));
+    });
   });
 
   group('enum fromName fallbacks', () {
@@ -154,6 +181,28 @@ void main() {
     await _pumpApp(tester, location: '/home');
     await _pumpFrames(tester);
     expect(find.byType(HomeStyleBody), findsOneWidget);
+    final header = tester.widget<Container>(
+        find.byKey(const ValueKey('homeStickyHeader')));
+    expect((header.decoration! as BoxDecoration).color, const Color(0xFF123456));
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp))
+          .theme!
+          .scaffoldBackgroundColor,
+      const Color(0xFF654321),
+    );
+  });
+
+  testWidgets('prod inside page uses server page background', (tester) async {
+    await _pumpApp(tester, location: '/product/101');
+    await _pumpFrames(tester);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Scaffold &&
+            widget.backgroundColor == const Color(0xFF654321),
+      ),
+      findsWidgets,
+    );
   });
 
   testWidgets('prod search honors server product_card_style', (tester) async {

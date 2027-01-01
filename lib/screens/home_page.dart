@@ -7,6 +7,7 @@ import '../config/demo_config.dart';
 import '../models/landing.dart';
 import '../models/product.dart';
 import '../providers/app_providers.dart';
+import '../theme/negarshop_theme.dart';
 import '../widgets/ad_banner.dart';
 import '../widgets/blog_section.dart';
 import '../widgets/category_avatar_slider.dart';
@@ -141,16 +142,23 @@ class _HomePageState extends ConsumerState<HomePage> {
             data: (b) => b.config.appearance.inputStyle,
             orElse: () => null,
           ));
+    final homeBackground = parseHexColor(boot.maybeWhen(
+          data: (b) => b.config.appearance.homeBackgroundColor,
+          orElse: () => null,
+        )) ??
+        Theme.of(context).scaffoldBackgroundColor;
     // Sticky header: search + notifications stay pinned while the
     // body below scrolls. Colors are static (see scrolledUnderElevation
     // in main.dart) — neither bar changes tint on scroll.
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+    return ColoredBox(
+      color: homeBackground,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
         Container(
           key: const ValueKey('homeStickyHeader'),
           decoration: BoxDecoration(
-            color: Theme.of(context).scaffoldBackgroundColor,
+            color: homeBackground,
             // Gap below the search box so scrolled content does not
             // stick flush against it.
             border: Border(
@@ -359,6 +367,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
         ),
       ],
+      ),
     );
   }
 

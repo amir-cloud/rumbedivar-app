@@ -39,8 +39,6 @@ class AppBottomNav extends ConsumerWidget {
       (route: '/home', icon: Icons.home_outlined, label: 'خانه'),
       if (_visible(toggles, _catalogKeys))
         (route: '/catalog', icon: Icons.grid_view_outlined, label: 'دسته‌بندی‌ها'),
-      if (_visible(toggles, _catalogKeys))
-        (route: '/search', icon: Icons.search, label: 'جستجو'),
       if (_visible(toggles, _checkoutKeys))
         (route: '/cart', icon: Icons.shopping_cart_outlined, label: 'سبد'),
       if (_visible(toggles, _profileKeys))

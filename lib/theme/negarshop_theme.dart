@@ -41,6 +41,20 @@ class NegarColors {
   static const muted = Color(0xFF6B7280);
 }
 
+Color? parseHexColor(String? value) {
+  if (value == null) return null;
+  final hex = value.trim().replaceFirst('#', '');
+  if (!RegExp(r'^(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$')
+      .hasMatch(hex)) {
+    return null;
+  }
+  final normalized = hex.length == 3
+      ? hex.split('').map((digit) => '$digit$digit').join()
+      : hex;
+  final colorValue = int.parse(normalized, radix: 16);
+  return Color(normalized.length == 6 ? 0xFF000000 | colorValue : colorValue);
+}
+
 class NegarRadii {
   NegarRadii._();
   static const card = 16.0;

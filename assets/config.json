@@ -4,6 +4,8 @@
     "order_notes_enabled": true,
     "appearance": {
       "home_style": "current",
+      "home_background_color": "#FFFBFE",
+      "page_background_color": "#F6F7F9",
       "product_card_style": "ecommerce",
       "input_style": "current",
       "button_style": "current",

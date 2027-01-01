@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/router_support.dart';
 import '../models/store_config.dart';
 import '../providers/app_providers.dart';
+import '../providers/cart_provider.dart';
 
 /// Profile menu: account info, addresses, reviews & Q&A, orders,
 /// and favorites. Details live on their own pages.
@@ -15,6 +17,16 @@ class ProfilePage extends ConsumerStatefulWidget {
 }
 
 class _ProfilePageState extends ConsumerState<ProfilePage> {
+  Future<void> _logout() async {
+    await ref.read(authServiceProvider).logout();
+    await ref.read(cartProvider.notifier).clear();
+    ref.invalidate(customerProvider);
+    ref.invalidate(meProvider);
+    ref.invalidate(ordersProvider);
+    appAuthState.setToken(null);
+    if (mounted) context.go('/login');
+  }
+
   Widget _menuTile(
       {required IconData icon,
       required String title,
@@ -104,6 +116,17 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                   onTap: () => context.push('/favorites'),
                 ),
               ],
+              const SizedBox(height: 16),
+              Card(
+                child: ListTile(
+                  leading: Transform.flip(
+                    flipX: true,
+                    child: Icon(Icons.logout, color: scheme.error),
+                  ),
+                  title: Text('خروج', style: TextStyle(color: scheme.error)),
+                  onTap: _logout,
+                ),
+              ),
             ],
           );
         },

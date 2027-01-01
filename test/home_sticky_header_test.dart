@@ -65,7 +65,7 @@ void main() {
 
     final theme = Theme.of(tester.element(headerFinder));
     expect(theme.appBarTheme.scrolledUnderElevation, 0);
-    expect(headerColor(), theme.scaffoldBackgroundColor);
+    final initialHeaderColor = headerColor();
 
     await tester.drag(
       find.byType(SingleChildScrollView),
@@ -75,6 +75,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     // Unchanged after scrolling (no tint transition on either bar).
-    expect(headerColor(), theme.scaffoldBackgroundColor);
+    expect(headerColor(), initialHeaderColor);
   });
 }

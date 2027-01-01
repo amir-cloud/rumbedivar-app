@@ -53,6 +53,8 @@ void main() {
         a.productCardStyle);
     expect(InputStyleX.fromName(a.inputStyle).name, a.inputStyle);
     expect(AppButtonStyleX.fromName(a.buttonStyle).name, a.buttonStyle);
+    expect(a.homeBackgroundColor, '#FFFBFE');
+    expect(a.pageBackgroundColor, '#F6F7F9');
   });
 
   test('demo boot config comes from bundled config.json', () async {

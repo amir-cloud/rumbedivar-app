@@ -20,8 +20,13 @@ class ProductReviewsPage extends ConsumerWidget {
     final fetchedName = ref.watch(productDetailProvider(productId)).maybeWhen(
         data: (p) => p?.name ?? '', orElse: () => '');
     final name = productName.isNotEmpty ? productName : fetchedName;
+    final pageBackground = parseHexColor(ref.watch(bootProvider).maybeWhen(
+          data: (b) => b.config.appearance.pageBackgroundColor,
+          orElse: () => null,
+        )) ??
+        NegarColors.pageBg;
     return Scaffold(
-      backgroundColor: NegarColors.pageBg,
+      backgroundColor: pageBackground,
       appBar: AppBar(
         title: const Text('دیدگاه‌ها'),
         leading: IconButton(

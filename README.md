@@ -21,6 +21,9 @@ flutter run --dart-define=DEMO_MODE=true               # fully offline demo data
 
 Demo mode swaps every service for in-memory demo implementations
 (`lib/demo/`) and loads appearance from bundled `assets/config.json`.
+Set `appearance.home_background_color` and
+`appearance.page_background_color` there to configure the demo home and
+inside-page backgrounds; production reads the same keys from WordPress.
 
 ## Test / verify
 

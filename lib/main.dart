@@ -36,6 +36,7 @@ import 'screens/submit_review_page.dart';
 import 'screens/register_page.dart';
 import 'screens/search_page.dart';
 import 'screens/splash_page.dart';
+import 'theme/negarshop_theme.dart';
 import 'widgets/animated_brand_background.dart';
 import 'widgets/app_nav.dart';
 import 'widgets/exit_confirm_scope.dart';
@@ -435,12 +436,38 @@ void main() async {
   ));
 }
 
-class MainApp extends StatelessWidget {
+class MainApp extends ConsumerWidget {
   const MainApp({super.key, required this.router});
   final GoRouter router;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pageBackground = parseHexColor(ref.watch(bootProvider).maybeWhen(
+          data: (b) => b.config.appearance.pageBackgroundColor,
+          orElse: () => null,
+        ));
+    final theme = ThemeData(
+      useMaterial3: true,
+      fontFamily: 'IRANSans',
+      fontFamilyFallback: const ['Vazirmatn', 'sans-serif'],
+      // No scrolled-under tint/elevation: bars keep a constant color
+      // while content scrolls beneath them.
+      appBarTheme: const AppBarThemeData(scrolledUnderElevation: 0),
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: const Color(0xFFC30960),
+        brightness: Brightness.light,
+      ),
+    );
+    final darkTheme = ThemeData(
+      useMaterial3: true,
+      fontFamily: 'IRANSans',
+      fontFamilyFallback: const ['Vazirmatn', 'sans-serif'],
+      appBarTheme: const AppBarThemeData(scrolledUnderElevation: 0),
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: const Color(0xFFC30960),
+        brightness: Brightness.dark,
+      ),
+    );
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       routerConfig: router,
@@ -455,28 +482,12 @@ class MainApp extends StatelessWidget {
         textDirection: TextDirection.rtl,
         child: child ?? const SizedBox.shrink(),
       ),
-      theme: ThemeData(
-        useMaterial3: true,
-        fontFamily: 'IRANSans',
-        fontFamilyFallback: const ['Vazirmatn', 'sans-serif'],
-        // No scrolled-under tint/elevation: bars keep a constant color
-        // while content scrolls beneath them.
-        appBarTheme: const AppBarThemeData(scrolledUnderElevation: 0),
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFFC30960),
-          brightness: Brightness.light,
-        ),
-      ),
-      darkTheme: ThemeData(
-        useMaterial3: true,
-        fontFamily: 'IRANSans',
-        fontFamilyFallback: const ['Vazirmatn', 'sans-serif'],
-        appBarTheme: const AppBarThemeData(scrolledUnderElevation: 0),
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFFC30960),
-          brightness: Brightness.dark,
-        ),
-      ),
+      theme: pageBackground == null
+          ? theme
+          : theme.copyWith(scaffoldBackgroundColor: pageBackground),
+      darkTheme: pageBackground == null
+          ? darkTheme
+          : darkTheme.copyWith(scaffoldBackgroundColor: pageBackground),
       themeMode: ThemeMode.system,
     );
   }

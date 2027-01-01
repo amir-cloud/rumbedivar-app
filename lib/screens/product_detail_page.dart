@@ -34,8 +34,13 @@ class ProductDetailPage extends ConsumerWidget {
     final detail = ref.watch(productDetailProvider(id));
     final reviews = ref.watch(productReviewsProvider(id));
     final cartCount = ref.watch(cartProvider).count;
+    final pageBackground = parseHexColor(ref.watch(bootProvider).maybeWhen(
+          data: (b) => b.config.appearance.pageBackgroundColor,
+          orElse: () => null,
+        )) ??
+        NegarColors.pageBg;
     return Scaffold(
-      backgroundColor: NegarColors.pageBg,
+      backgroundColor: pageBackground,
       appBar: AppBar(
         title: const Text('جزئیات محصول'),
         leading: IconButton(

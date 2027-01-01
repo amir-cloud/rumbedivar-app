@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../config/demo_config.dart';
-import '../core/router_support.dart';
 import '../providers/app_providers.dart';
 import '../providers/cart_provider.dart';
 import 'demo_banner.dart';
@@ -15,16 +14,6 @@ class ShellAppBar extends ConsumerWidget implements PreferredSizeWidget {
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
-
-  Future<void> _logout(BuildContext context, WidgetRef ref) async {
-    await ref.read(authServiceProvider).logout();
-    await ref.read(cartProvider.notifier).clear();
-    ref.invalidate(customerProvider);
-    ref.invalidate(meProvider);
-    ref.invalidate(ordersProvider);
-    appAuthState.setToken(null);
-    if (context.mounted) context.go('/login');
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -75,11 +64,6 @@ class ShellAppBar extends ConsumerWidget implements PreferredSizeWidget {
               tooltip: 'پروفایل',
               onPressed: () => context.go('/profile'),
               icon: const Icon(Icons.person),
-            ),
-            IconButton(
-              tooltip: 'خروج',
-              onPressed: () => _logout(context, ref),
-              icon: Transform.flip(flipX: true, child: const Icon(Icons.logout)),
             ),
           ],
         );
@@ -198,16 +182,7 @@ class ShellAppBar extends ConsumerWidget implements PreferredSizeWidget {
           title: Text(favTitle),
         );
       case '/profile':
-        return AppBar(
-          title: const Text('پروفایل'),
-          actions: [
-            IconButton(
-              tooltip: 'خروج',
-              icon: Transform.flip(flipX: true, child: const Icon(Icons.logout)),
-              onPressed: () => _logout(context, ref),
-            ),
-          ],
-        );
+        return AppBar(title: const Text('پروفایل'));
       default:
         return AppBar();
     }
