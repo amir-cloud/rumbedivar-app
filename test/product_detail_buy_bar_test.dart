@@ -125,8 +125,8 @@ void main() {
     expect(price.style!.fontWeight, FontWeight.w900);
     expect(price.style!.color, Colors.black);
 
-    // Tapping the sticky add button shows the green success toast
-    // above the buy buttons, with a go-to-cart action.
+    // Tapping the sticky add button shows a success toast above the buy
+    // buttons, with an inline go-to-cart action.
     await tester.tap(find.byType(StyledButton).last);
     for (var i = 0; i < 15; i++) {
       await tester.pump(const Duration(milliseconds: 100));
@@ -135,9 +135,15 @@ void main() {
     expect(find.text('به سبد اضافه شد'), findsOneWidget);
     expect(find.text('برو به سبد خرید'), findsOneWidget);
     final snack = tester.widget<SnackBar>(find.byType(SnackBar));
-    expect(snack.backgroundColor, NegarColors.inStock);
+    expect(snack.backgroundColor, Colors.white);
     final tick = tester.widget<Icon>(find.byIcon(Icons.check));
     expect(tick.color, NegarColors.inStock);
+    expect(
+      (tester.getCenter(find.text('به سبد اضافه شد')).dy -
+              tester.getCenter(find.text('برو به سبد خرید')).dy)
+          .abs(),
+      lessThan(8),
+    );
     // SnackBar's widget rect includes its margin; measure the content.
     final snackBottom =
         tester.getBottomLeft(find.text('به سبد اضافه شد')).dy;
@@ -161,6 +167,13 @@ void main() {
     expect(find.byIcon(Icons.add), findsOneWidget);
     expect(find.byIcon(Icons.remove), findsOneWidget);
     expect(find.text('عدد در سبد'), findsOneWidget);
+    final stepperBox = find
+        .ancestor(
+          of: find.text('عدد در سبد'),
+          matching: find.byType(Container),
+        )
+        .first;
+    expect(tester.getSize(stepperBox).width, lessThan(stickyButtonSize.width));
     expect(find.text('1'), findsNWidgets(2)); // stepper + AppBar badge
 
     // Plus on the sticky stepper increments the in-cart quantity.
@@ -169,14 +182,20 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.text('2'), findsNWidgets(2)); // stepper + AppBar badge
+    expect(find.text('به سبد اضافه شد'), findsNothing);
     expect(
       find.descendant(
           of: find.byType(Badge), matching: find.text('2')),
       findsOneWidget,
     );
 
-    // Let the toast timer expire so nothing leaks at teardown.
-    await tester.pump(const Duration(seconds: 4));
+    await tester.tap(find.byIcon(Icons.remove).last);
+    for (var i = 0; i < 15; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('1'), findsNWidgets(2)); // stepper + AppBar badge
+    expect(find.text('به سبد اضافه شد'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('low stock warns above add button; price only in sticky bar',

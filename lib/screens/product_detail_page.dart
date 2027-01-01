@@ -200,17 +200,24 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
 
   Future<void> _addToCart(Product p) async {
     final matched = _matchedVariation(p);
+    final variationId = matched == null ? 0 : _variationIdOf(matched);
+    final alreadyInCart = ref.read(cartProvider).items.any(
+          (i) => i.productId == p.id && i.variationId == variationId,
+        );
     await ref.read(cartProvider.notifier).add(
           p,
-          variationId: matched == null ? 0 : _variationIdOf(matched),
+          variationId: variationId,
           variation: matched == null
               ? null
               : Map<String, dynamic>.from(matched['attributes'] as Map),
           priceRaw: matched == null ? null : _variationPriceRaw(matched),
         );
     if (!mounted) return;
-    // Green success toast floating above the sticky buy bar, with a
-    // shortcut to the cart.
+    if (alreadyInCart) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      return;
+    }
+
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -219,7 +226,7 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 88),
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          backgroundColor: NegarColors.inStock,
+          backgroundColor: Colors.white,
           duration: const Duration(seconds: 3),
           content: Directionality(
             textDirection: TextDirection.rtl,
@@ -228,7 +235,7 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
                 Container(
                   padding: const EdgeInsets.all(3),
                   decoration: const BoxDecoration(
-                    color: Colors.white,
+                    color: Color(0xFFE8F5E9),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(Icons.check,
@@ -238,21 +245,27 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
                 const Expanded(
                   child: Text('به سبد اضافه شد',
                       style: TextStyle(
-                          color: Colors.white, fontWeight: FontWeight.w700)),
+                          color: NegarColors.dark, fontWeight: FontWeight.w700)),
+                ),
+                TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: NegarColors.brand,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: () => context.go('/cart'),
+                  child: const Text('برو به سبد خرید'),
                 ),
               ],
             ),
-          ),
-          action: SnackBarAction(
-            label: 'برو به سبد خرید',
-            textColor: Colors.white,
-            onPressed: () => context.go('/cart'),
           ),
         ),
       );
   }
 
   Future<void> _decrementInCart(Product p) async {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
     final matched = _matchedVariation(p);
     final variationId = matched == null ? 0 : _variationIdOf(matched);
     final qty = ref
@@ -1585,6 +1598,9 @@ class _CartStepper extends StatelessWidget {
           IconButton(
             tooltip: 'کم کردن',
             icon: const Icon(Icons.remove, color: NegarColors.brandDark),
+            iconSize: 20,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
             onPressed: onRemove,
           ),
           Expanded(
@@ -1605,6 +1621,9 @@ class _CartStepper extends StatelessWidget {
           IconButton(
             tooltip: 'افزودن',
             icon: const Icon(Icons.add, color: NegarColors.brandDark),
+            iconSize: 20,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
             onPressed: onAdd,
           ),
         ],
@@ -2223,10 +2242,10 @@ class _StickyBuyBar extends StatelessWidget {
           12, 10, 12, 10 + MediaQuery.viewPaddingOf(context).bottom),
       child: Row(
         children: [
-          // Add-to-cart takes three quarters of the bottom bar (right in RTL);
-          // once in the cart it is replaced by the quantity stepper.
+          // The add button takes three quarters; the in-cart stepper is
+          // narrower to leave more room for the price.
           Expanded(
-            flex: 3,
+            flex: qtyInCart > 0 ? 2 : 3,
             child: qtyInCart > 0
                 ? _CartStepper(
                     qty: qtyInCart,
