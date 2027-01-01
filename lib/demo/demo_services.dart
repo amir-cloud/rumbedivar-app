@@ -200,6 +200,7 @@ class DemoCheckoutService extends CheckoutService {
     String? coupon,
     DiscreetDelivery delivery = DiscreetDelivery.locker,
     String? shippingMethod,
+    bool useWooCommerceCart = false,
   }) async {
     final total = items.fold<double>(0, (s, i) => s + i.total);
     final id = 9000 + (DateTime.now().millisecondsSinceEpoch % 900);

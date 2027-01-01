@@ -110,6 +110,7 @@ void main() {
 
     // Discount percent badge(s) are shown (gallery, cart box, sticky bar).
     expect(find.text('٪24'), findsWidgets);
+    expect(find.text('فروش ویژه فعال'), findsNothing);
 
     // In the sticky bar the badge sits beside the old price (same line).
     final stickyBadgeTop = tester.getTopLeft(find.text('٪24').last).dy;
@@ -235,6 +236,43 @@ void main() {
     final addTop =
         tester.getTopLeft(find.text('افزودن به سبد خرید').first).dy;
     expect(warnBottom, lessThan(addTop));
+  });
+
+  testWidgets('scheduled sale displays its countdown', (tester) async {
+    tester.view.devicePixelRatio = 2;
+    tester.view.physicalSize = const Size(780, 1688);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authServiceProvider.overrideWithValue(DemoAuthService()),
+          catalogServiceProvider.overrideWithValue(_ScheduledSaleCatalogService()),
+          storeServiceProvider.overrideWithValue(DemoStoreService()),
+        ],
+        child: const MaterialApp(home: ProductDetailPage(id: 5)),
+      ),
+    );
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    final timer = find.text('ثانیه');
+    final gallery = find
+        .ancestor(
+          of: find.byType(PageView).first,
+          matching: find.byType(Container),
+        )
+        .last;
+    expect(timer, findsOneWidget);
+    expect(find.text('پایان در'), findsNothing);
+    expect(find.text('پیشنهاد شگفت‌انگیز'), findsNothing);
+    expect(find.byKey(const ValueKey('sale-banner-title')), findsOneWidget);
+    expect(
+      tester.getTopLeft(timer).dy,
+      lessThan(tester.getTopLeft(gallery).dy),
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('heart on product page toggles favorite persisted state',
@@ -389,5 +427,20 @@ class _LowStockCatalogService extends DemoCatalogService {
         inStock: true,
         stockQuantity: 1,
         stockStatus: 'instock',
+      );
+}
+
+class _ScheduledSaleCatalogService extends DemoCatalogService {
+  @override
+  Future<Product?> getProduct(int id) async => Product(
+        id: 5,
+        name: 'کالای زمان‌دار',
+        price: '900',
+        regularPrice: '1000',
+        salePrice: '900',
+        image: 'assets/images/logo.png',
+        gallery: ['assets/images/logo.png'],
+        onSale: true,
+        saleEndsAt: DateTime.now().add(const Duration(minutes: 5)),
       );
 }

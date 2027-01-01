@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/app_error.dart';
+import '../models/cart.dart';
 import '../providers/app_providers.dart';
 import '../providers/cart_provider.dart';
 import '../widgets/demo_image.dart';
@@ -72,16 +74,14 @@ class CartPage extends ConsumerWidget {
                                 children: [
                                   IconButton(
                                     icon: const Icon(Icons.remove),
-                                    onPressed: () => ref
-                                        .read(cartProvider.notifier)
-                                        .setQty(it.productId, it.quantity - 1),
+                                    onPressed: () => _setQuantity(
+                                        context, ref, it, it.quantity - 1),
                                   ),
                                   Text('${it.quantity}'),
                                   IconButton(
                                     icon: const Icon(Icons.add),
-                                    onPressed: () => ref
-                                        .read(cartProvider.notifier)
-                                        .setQty(it.productId, it.quantity + 1),
+                                    onPressed: () => _setQuantity(
+                                        context, ref, it, it.quantity + 1),
                                   ),
                                 ],
                               ),
@@ -129,5 +129,26 @@ class CartPage extends ConsumerWidget {
                   ],
                 ),
     );
+  }
+
+  Future<void> _setQuantity(
+    BuildContext context,
+    WidgetRef ref,
+    CartItem item,
+    int quantity,
+  ) async {
+    try {
+      await ref.read(cartProvider.notifier).setQty(
+            item.productId,
+            quantity,
+            variationId: item.variationId,
+          );
+    } on AppError catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    }
   }
 }

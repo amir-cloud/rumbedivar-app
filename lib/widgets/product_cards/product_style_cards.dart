@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/app_error.dart';
 import '../../models/product.dart';
 import '../../providers/cart_provider.dart';
 import '../../theme/negarshop_theme.dart';
@@ -25,13 +26,21 @@ class ProductStyleCard extends ConsumerWidget {
   void _open(BuildContext context) => context.push('/product/${product.id}');
 
   Future<void> _add(BuildContext context, WidgetRef ref) async {
-    await ref.read(cartProvider.notifier).add(product);
-    if (context.mounted) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('به سبد اضافه شد')),
-        );
+    try {
+      await ref.read(cartProvider.notifier).add(product);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(content: Text('به سبد اضافه شد')),
+          );
+      }
+    } on AppError catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(e.message)));
+      }
     }
   }
 

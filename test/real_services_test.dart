@@ -15,6 +15,7 @@ import 'package:rumbedivar/models/order.dart';
 import 'package:rumbedivar/models/product.dart';
 import 'package:rumbedivar/services/auth_service.dart';
 import 'package:rumbedivar/services/blog_service.dart';
+import 'package:rumbedivar/services/cart_service.dart';
 import 'package:rumbedivar/services/catalog_service.dart';
 import 'package:rumbedivar/services/checkout_service.dart';
 import 'package:rumbedivar/services/notifications_service.dart';
@@ -251,12 +252,67 @@ void main() {
       expect(sent?['is_app_order'], isTrue);
       expect(sent?['delivery_method'], 'courier_no_logo');
 
+      await svc.submit(
+        billing: addr,
+        shipping: addr,
+        paymentMethod: 'cod',
+        items: items,
+        useWooCommerceCart: true,
+      );
+      expect(sent?['use_wc_cart'], isTrue);
+      expect(sent?.containsKey('items'), isFalse);
+
       final bad = FakeApiClient()..handler = (_, _, _) => 'garbage';
       await expectLater(
         CheckoutService(bad).submit(
             billing: addr, shipping: addr, paymentMethod: 'cod', items: items),
         throwsA(isA<AppError>()),
       );
+    });
+  });
+
+  group('WooCommerceCartService (real)', () {
+    test('parses cart and syncs normalized item payloads', () async {
+      final api = FakeApiClient()
+        ..handler = (method, path, body) {
+          if (method == 'GET' && path == '/cart') {
+            return {
+              'cart': {
+                'items': [
+                  {
+                    'key': 'server-key',
+                    'product_id': 12,
+                    'price': '45',
+                    'quantity': 2,
+                  },
+                ],
+              },
+            };
+          }
+          expect(method, 'POST');
+          expect(path, '/cart/sync');
+          expect(body?['items'], [
+            {'product_id': 12, 'quantity': 2}
+          ]);
+          return {
+            'cart': {
+              'items': [
+                {
+                  'key': 'server-key',
+                  'product_id': 12,
+                  'price': '45',
+                  'quantity': 2,
+                },
+              ],
+            },
+          };
+        };
+      final service = WooCommerceCartService(api);
+      final remote = await service.getCart();
+      expect(remote.single.cartItemKey, 'server-key');
+      final synced = await service.syncCart(remote);
+      expect(synced.single.unitPrice, 45);
+      expect(api.calls, ['GET /cart', 'POST /cart/sync']);
     });
   });
 
@@ -437,6 +493,31 @@ void main() {
       final body = await client.get('/products');
       expect((body as Map)['data'], [1, 2]);
       expect(seenAuth, 'Bearer tok-A');
+    });
+
+    test('persists WooCommerce session cookie for subsequent cart calls',
+        () async {
+      final seenCookies = <String?>[];
+      final client = ApiClient(
+        httpClient: MockClient((req) async {
+          seenCookies.add(req.headers['Cookie']);
+          if (req.url.path.endsWith('/cart/sync')) {
+            return http.Response(
+              jsonEncode({'cart': {'items': []}}),
+              200,
+              headers: {
+                'set-cookie':
+                    'wp_woocommerce_session_abc=session-value; path=/; HttpOnly',
+              },
+            );
+          }
+          return http.Response(jsonEncode({'cart': {'items': []}}), 200);
+        }),
+      );
+      await client.post('/cart/sync', {'items': []});
+      await client.get('/cart');
+
+      expect(seenCookies, [null, 'wp_woocommerce_session_abc=session-value']);
     });
 
     test('401 refreshes once and retries with the new token', () async {

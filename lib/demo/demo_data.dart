@@ -111,6 +111,22 @@ const LandingData demoLanding = LandingData(
           'colors': ['#C30960', '#F5F5F5', '#202333'],
         },
         {
+          'id': 113,
+          'name': 'پک مراقبت ویژه زمان‌دار',
+          'image': kDemoAssetImage,
+          'price': '۲۷۵٬۰۰۰',
+          'regular_price': '۳۴۵٬۰۰۰',
+          'sale_price': '۲۷۵٬۰۰۰',
+          'on_sale': true,
+        },
+        {
+          'id': 114,
+          'name': 'پیشنهاد ویژه آینده',
+          'image': kDemoAssetImage,
+          'price': '۱۹۵٬۰۰۰',
+          'regular_price': '۱۹۵٬۰۰۰',
+        },
+        {
           'id': 105,
           'name': 'ست بهداشتی سفر',
           'image': kDemoAssetImage,
@@ -212,6 +228,8 @@ final List<ProductCategory> demoCategories = const [
   ProductCategory(id: 3, name: 'عطر و ادکلن', slug: 'perfume', count: 3, image: kDemoAssetImage),
   ProductCategory(id: 4, name: 'تخفیف‌دارها', slug: 'sale', count: 2, image: kDemoAssetImage),
 ];
+
+final _demoSaleReference = DateTime.now();
 
 final List<Product> demoProducts = [
   const Product(
@@ -376,6 +394,33 @@ final List<Product> demoProducts = [
     description: 'ژل شستشوی ملایم مناسب پوست حساس. (داده نمایشی)',
     shortDescription: 'ژل شستشو — نسخه نمایشی',
     categoryIds: [1], relatedIds: [101, 108],
+  ),
+  Product(
+    id: 113, name: 'پک مراقبت ویژه زمان‌دار', slug: 'timed-care-kit',
+    type: 'simple', price: '۲۷۵٬۰۰۰', regularPrice: '۳۴۵٬۰۰۰',
+    salePrice: '۲۷۵٬۰۰۰', onSale: true,
+    saleStartsAt: _demoSaleReference.subtract(const Duration(hours: 1)),
+    saleEndsAt: _demoSaleReference.add(const Duration(hours: 2)),
+    rating: 4.8, ratingCount: 24,
+    inStock: true, stockQuantity: 12, stockStatus: 'instock',
+    gallery: [kDemoAssetImage], image: kDemoAssetImage,
+    images: [kDemoAssetImage],
+    description: 'پک مراقبت روزانه با قیمت ویژه برای مدت محدود. (داده نمایشی)',
+    shortDescription: 'فروش ویژه فعال — نسخه نمایشی',
+    categoryIds: [1, 4], relatedIds: [101, 114],
+  ),
+  Product(
+    id: 114, name: 'پیشنهاد ویژه آینده', slug: 'upcoming-special-offer',
+    type: 'simple', price: '۱۹۵٬۰۰۰', regularPrice: '۱۹۵٬۰۰۰',
+    saleStartsAt: _demoSaleReference.add(const Duration(minutes: 30)),
+    saleEndsAt: _demoSaleReference.add(const Duration(hours: 4)),
+    rating: 4.6, ratingCount: 18,
+    inStock: true, stockQuantity: 9, stockStatus: 'instock',
+    gallery: [kDemoAssetImage], image: kDemoAssetImage,
+    images: [kDemoAssetImage],
+    description: 'یک فروش زمان‌دار که به‌زودی شروع می‌شود. (داده نمایشی)',
+    shortDescription: 'شروع فروش در آینده — نسخه نمایشی',
+    categoryIds: [1, 4], relatedIds: [113, 101],
   ),
   const Product(
     id: 999, name: 'کرم ضدآفتاب رنگی', slug: 'tinted-sunscreen',

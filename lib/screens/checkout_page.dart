@@ -158,8 +158,9 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
             coupon: _coupon.text.trim().isEmpty ? null : _coupon.text.trim(),
             delivery: _delivery,
             shippingMethod: _shipMethod,
+            useWooCommerceCart: ref.read(cartServiceProvider).isRemote,
           );
-      await ref.read(cartProvider.notifier).clear();
+      await ref.read(cartProvider.notifier).clear(syncRemote: false);
       if (!mounted) return;
       await showOrderSuccessSheet(
         context,

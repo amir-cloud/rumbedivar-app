@@ -5,6 +5,7 @@ import '../models/product.dart';
 class CartItem {
   final int productId;
   final int variationId;
+  final String cartItemKey;
   final Map<String, dynamic> variation;
   final String name;
   final String image;
@@ -15,6 +16,7 @@ class CartItem {
   const CartItem({
     required this.productId,
     this.variationId = 0,
+    this.cartItemKey = '',
     this.variation = const {},
     this.name = '',
     this.image = '',
@@ -54,6 +56,7 @@ class CartItem {
       CartItem(
         productId: productId,
         variationId: variationId ?? this.variationId,
+        cartItemKey: cartItemKey,
         variation: variation ?? this.variation,
         name: name,
         image: image,
@@ -67,6 +70,7 @@ class CartItem {
   Map<String, dynamic> toJson() => {
         'product_id': productId,
         'variation_id': variationId,
+        if (cartItemKey.isNotEmpty) 'cart_item_key': cartItemKey,
         if (variation.isNotEmpty) 'variation': variation,
         'name': name,
         'image': image,
@@ -79,6 +83,7 @@ class CartItem {
         productId: ((j['product_id'] ?? j['productId'] ?? 0) as num?)?.toInt() ?? 0,
         variationId:
             ((j['variation_id'] ?? j['variationId'] ?? 0) as num?)?.toInt() ?? 0,
+        cartItemKey: (j['cart_item_key'] ?? j['cartItemKey'] ?? '').toString(),
         variation: j['variation'] is Map
             ? Map<String, dynamic>.from(j['variation'] as Map)
             : const {},
@@ -88,6 +93,25 @@ class CartItem {
         unitPrice: ((j['unitPrice'] ?? 0) as num?)?.toDouble() ?? 0,
         quantity: ((j['quantity'] ?? 1) as num?)?.toInt() ?? 1,
       );
+
+  factory CartItem.fromWooCartJson(Map<String, dynamic> j) {
+    final price = (j['price'] ?? '').toString();
+    return CartItem(
+      productId:
+          ((j['product_id'] ?? j['productId'] ?? 0) as num?)?.toInt() ?? 0,
+      variationId:
+          ((j['variation_id'] ?? j['variationId'] ?? 0) as num?)?.toInt() ?? 0,
+      cartItemKey: (j['key'] ?? j['cart_item_key'] ?? '').toString(),
+      variation: j['variation'] is Map
+          ? Map<String, dynamic>.from(j['variation'] as Map)
+          : const {},
+      name: (j['name'] ?? '').toString(),
+      image: (j['image'] ?? '').toString(),
+      priceRaw: price,
+      unitPrice: _parsePrice(price),
+      quantity: ((j['quantity'] ?? 1) as num?)?.toInt() ?? 1,
+    );
+  }
 
   /// Payload shape for POST /checkout and POST /orders {items[]}.
   /// variation_id omitted when 0 to keep legacy tests/servers happy.

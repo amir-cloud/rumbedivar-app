@@ -28,6 +28,8 @@ class Product {
   final String regularPrice;
   final String salePrice;
   final bool onSale;
+  final DateTime? saleStartsAt;
+  final DateTime? saleEndsAt;
   final double rating;
   final int ratingCount;
   final bool inStock;
@@ -75,6 +77,8 @@ class Product {
     this.regularPrice = '',
     this.salePrice = '',
     this.onSale = false,
+    this.saleStartsAt,
+    this.saleEndsAt,
     this.rating = 0,
     this.ratingCount = 0,
     this.inStock = true,
@@ -128,6 +132,11 @@ class Product {
   }
 
   factory Product.fromJson(Map<String, dynamic> json) {
+    DateTime? dateTime(dynamic value) {
+      if (value is! String || value.isEmpty) return null;
+      return DateTime.tryParse(value);
+    }
+
     final gallery = _images(json['gallery'] ?? json['images']);
     final img = (json['image'] ?? json['image_url'] ?? '').toString();
     final first = gallery.isNotEmpty
@@ -177,6 +186,10 @@ class Product {
       regularPrice: (json['regular_price'] ?? json['regularPrice'] ?? '').toString(),
       salePrice: (json['sale_price'] ?? json['salePrice'] ?? '').toString(),
       onSale: (json['on_sale'] ?? json['onSale'] ?? false) == true,
+      saleStartsAt: dateTime(
+          json['date_on_sale_from'] ?? json['sale_start'] ?? json['saleStartsAt']),
+      saleEndsAt: dateTime(
+          json['date_on_sale_to'] ?? json['sale_end'] ?? json['saleEndsAt']),
       rating: ((json['rating'] ?? json['average_rating'] ?? 0) as num?)?.toDouble() ?? 0,
       ratingCount:
           ((json['rating_count'] ?? json['ratingCount'] ?? json['review_count'] ?? 0) as num?)?.toInt() ?? 0,

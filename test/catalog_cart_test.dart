@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rumbedivar/demo/demo_data.dart';
 import 'package:rumbedivar/models/cart.dart';
 import 'package:rumbedivar/models/customer.dart';
 import 'package:rumbedivar/models/order.dart';
@@ -6,6 +7,20 @@ import 'package:rumbedivar/models/product.dart';
 import 'package:rumbedivar/models/store_config.dart';
 
 void main() {
+  test('demo catalog seeds active and upcoming timed-sale products', () {
+    final now = DateTime.now();
+    final activeSale = demoProducts.singleWhere((product) => product.id == 113);
+    final upcomingSale =
+        demoProducts.singleWhere((product) => product.id == 114);
+
+    expect(activeSale.onSale, isTrue);
+    expect(activeSale.saleStartsAt!.isBefore(now), isTrue);
+    expect(activeSale.saleEndsAt!.isAfter(now), isTrue);
+    expect(upcomingSale.onSale, isFalse);
+    expect(upcomingSale.saleStartsAt!.isAfter(now), isTrue);
+    expect(upcomingSale.saleEndsAt!.isAfter(upcomingSale.saleStartsAt!), isTrue);
+  });
+
   group('ProductQuery', () {
     test('defaults to page 1, per_page 12', () {
       final p = const ProductQuery().toParams();
@@ -51,6 +66,32 @@ void main() {
       expect(back.quantity, 3);
       expect(back.total, 240);
     });
+
+    test('parses WooCommerce cart keys and server prices', () {
+      final item = CartItem.fromWooCartJson({
+        'key': 'abc123',
+        'product_id': 7,
+        'variation_id': 22,
+        'variation': {'attribute_pa_size': 'large'},
+        'name': 't',
+        'price': '65',
+        'quantity': 2,
+      });
+      expect(item.cartItemKey, 'abc123');
+      expect(item.variationId, 22);
+      expect(item.unitPrice, 65);
+      expect(item.total, 130);
+    });
+  });
+
+  test('Product parses scheduled sale timestamps', () {
+    final product = Product.fromJson({
+      'id': 7,
+      'date_on_sale_from': '2026-04-10T09:00:00+00:00',
+      'date_on_sale_to': '2026-04-11T09:00:00+00:00',
+    });
+    expect(product.saleStartsAt, DateTime.parse('2026-04-10T09:00:00+00:00'));
+    expect(product.saleEndsAt, DateTime.parse('2026-04-11T09:00:00+00:00'));
   });
 
   group('PaymentGateway', () {

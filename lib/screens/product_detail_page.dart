@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/router_support.dart';
+import '../core/app_error.dart';
+import '../core/persian_date.dart';
 
 import '../models/order.dart';
 import '../models/product.dart';
@@ -211,16 +216,25 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
         .read(cartProvider)
         .items
         .any((i) => i.productId == p.id && i.variationId == variationId);
-    await ref
-        .read(cartProvider.notifier)
-        .add(
-          p,
-          variationId: variationId,
-          variation: matched == null
-              ? null
-              : Map<String, dynamic>.from(matched['attributes'] as Map),
-          priceRaw: matched == null ? null : _variationPriceRaw(matched),
-        );
+    try {
+      await ref
+          .read(cartProvider.notifier)
+          .add(
+            p,
+            variationId: variationId,
+            variation: matched == null
+                ? null
+                : Map<String, dynamic>.from(matched['attributes'] as Map),
+            priceRaw: matched == null ? null : _variationPriceRaw(matched),
+          );
+    } on AppError catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(e.message)));
+      }
+      return;
+    }
     if (!mounted) return;
     if (alreadyInCart) {
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -287,9 +301,17 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
         .where((i) => i.productId == p.id && i.variationId == variationId)
         .fold<int>(0, (s, i) => s + i.quantity);
     if (qty <= 0) return;
-    await ref
-        .read(cartProvider.notifier)
-        .setQty(p.id, qty - 1, variationId: variationId);
+    try {
+      await ref
+          .read(cartProvider.notifier)
+          .setQty(p.id, qty - 1, variationId: variationId);
+    } on AppError catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    }
   }
 
   /// Scrolls the page to a tabs-section tile (building it on the way
@@ -338,6 +360,18 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
   Widget build(BuildContext context) {
     final p = widget.product;
     final matchedVariation = _matchedVariation(p);
+    DateTime? variationSaleDate(String field, DateTime? productDate) {
+      final value = matchedVariation?[field];
+      if (value is String && value.isNotEmpty) {
+        return DateTime.tryParse(value) ?? productDate;
+      }
+      return productDate;
+    }
+
+    final saleStartsAt =
+        variationSaleDate('date_on_sale_from', p.saleStartsAt);
+    final saleEndsAt = variationSaleDate('date_on_sale_to', p.saleEndsAt);
+    final isOnSale = p.onSale || matchedVariation?['on_sale'] == true;
     final selVariationId = matchedVariation == null
         ? 0
         : _variationIdOf(matchedVariation);
@@ -392,6 +426,14 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
           controller: _listCtrl,
           padding: EdgeInsets.fromLTRB(12, 12, 12, p.inStock ? 96 : 24),
           children: [
+            if (isOnSale || saleStartsAt != null || saleEndsAt != null) ...[
+              _SaleTimerBanner(
+                startsAt: saleStartsAt,
+                endsAt: saleEndsAt,
+                discount: discount,
+              ),
+              const SizedBox(height: 12),
+            ],
             if (isWide)
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -404,8 +446,6 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
                       index: _galleryIndex,
                       onChanged: (i) => setState(() => _galleryIndex = i),
                       controller: _pageCtrl,
-                      onSale: p.onSale,
-                      discount: discount,
                       liked: isFavorite,
                       showFavorite: favoritesCfg.enabled,
                       onLike: () =>
@@ -476,8 +516,6 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
                 index: _galleryIndex,
                 onChanged: (i) => setState(() => _galleryIndex = i),
                 controller: _pageCtrl,
-                onSale: p.onSale,
-                discount: discount,
                 liked: isFavorite,
                 showFavorite: favoritesCfg.enabled,
                 onLike: () => ref.read(favoritesProvider.notifier).toggle(p.id),
@@ -584,6 +622,81 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
 
 // ─── Gallery column (.product-single-gallery-column) ─────────────────────────
 
+const _saleTimerGradient = LinearGradient(
+  begin: Alignment.topRight,
+  end: Alignment.bottomLeft,
+  colors: [Color(0xFFD22C4E), Color(0xFFD22C4E)],
+);
+
+class _SaleTimerBanner extends StatelessWidget {
+  const _SaleTimerBanner({
+    required this.startsAt,
+    required this.endsAt,
+    required this.discount,
+  });
+
+  final DateTime? startsAt;
+  final DateTime? endsAt;
+  final int? discount;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        gradient: _saleTimerGradient,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.bolt, size: 20, color: NegarColors.sale),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: SvgPicture.asset(
+                    'assets/images/shegeftangiz.svg',
+                    key: const ValueKey('sale-banner-title'),
+                    width: 116,
+                    height: 22,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              ),
+              if (discount != null)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: const BoxDecoration(
+                    color: NegarColors.sale,
+                    borderRadius: BorderRadius.all(Radius.circular(999)),
+                  ),
+                  child: Text(
+                    '٪$discount تخفیف',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _SaleCountdown(
+            startsAt: startsAt,
+            endsAt: endsAt,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _GalleryCard extends StatelessWidget {
   const _GalleryCard({
     required this.gallery,
@@ -591,8 +704,6 @@ class _GalleryCard extends StatelessWidget {
     required this.index,
     required this.onChanged,
     required this.controller,
-    required this.onSale,
-    required this.discount,
     required this.liked,
     required this.onLike,
     required this.hasVideo,
@@ -603,8 +714,6 @@ class _GalleryCard extends StatelessWidget {
   final int index;
   final ValueChanged<int> onChanged;
   final PageController controller;
-  final bool onSale;
-  final int? discount;
   final bool liked;
   final VoidCallback onLike;
   final bool hasVideo;
@@ -617,54 +726,6 @@ class _GalleryCard extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       child: Column(
         children: [
-          // .product-sale-timer — پیشنهاد شگفت‌انگیز
-          if (onSale)
-            Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: NegarColors.sale.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: NegarColors.sale.withValues(alpha: 0.25),
-                ),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.bolt, size: 18, color: NegarColors.warning),
-                  const SizedBox(width: 6),
-                  const Text(
-                    'پیشنهاد شگفت‌انگیز',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: NegarColors.sale,
-                    ),
-                  ),
-                  const Spacer(),
-                  if (discount != null)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: const BoxDecoration(
-                        color: NegarColors.sale,
-                        borderRadius: BorderRadius.all(Radius.circular(999)),
-                      ),
-                      child: Text(
-                        '٪$discount تخفیف',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  const SizedBox(width: 6),
-                  const Icon(Icons.schedule, size: 18, color: Colors.black),
-                ],
-              ),
-            ),
           Stack(
             children: [
               Container(
@@ -716,28 +777,6 @@ class _GalleryCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (discount != null)
-                Positioned(
-                  top: 8,
-                  right: 8,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: const BoxDecoration(
-                      color: NegarColors.sale,
-                      borderRadius: BorderRadius.all(Radius.circular(999)),
-                    ),
-                    child: Text(
-                      '٪$discount',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ),
             ],
           ),
           const SizedBox(height: 8),
@@ -804,6 +843,206 @@ class _GalleryCard extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _SaleCountdown extends StatefulWidget {
+  const _SaleCountdown({this.startsAt, this.endsAt});
+
+  final DateTime? startsAt;
+  final DateTime? endsAt;
+
+  @override
+  State<_SaleCountdown> createState() => _SaleCountdownState();
+}
+
+class _SaleCountdownState extends State<_SaleCountdown> {
+  Timer? _timer;
+  DateTime _now = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _now = DateTime.now());
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final startsAt = widget.startsAt?.toLocal();
+    final endsAt = widget.endsAt?.toLocal();
+    final upcoming = startsAt != null && startsAt.isAfter(_now);
+    final deadline = upcoming ? startsAt : endsAt;
+    if (deadline == null) {
+      return const SizedBox.shrink();
+    }
+    if (!deadline.isAfter(_now)) {
+      return const Text(
+        'پیشنهاد ویژه به پایان رسیده',
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: Colors.white70,
+          fontWeight: FontWeight.w700,
+        ),
+      );
+    }
+
+    final remaining = deadline.difference(_now);
+    final units = <(String, String)>[];
+    if (remaining.inDays > 0) {
+      units.add((remaining.inDays.toString().padLeft(2, '0'), 'روز'));
+    }
+    units
+      ..add((
+        (remaining.inDays > 0
+                ? remaining.inHours.remainder(24)
+                : remaining.inHours)
+            .toString()
+            .padLeft(2, '0'),
+        'ساعت',
+      ))
+      ..add((remaining.inMinutes.remainder(60).toString().padLeft(2, '0'), 'دقیقه'))
+      ..add((remaining.inSeconds.remainder(60).toString().padLeft(2, '0'), 'ثانیه'));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (upcoming) ...[
+          const Text(
+            'شروع در',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Row(
+            children: [
+              for (var index = 0; index < units.length; index++) ...[
+                if (index > 0)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 2),
+                    child: Text(
+                      ':',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: _FlipTimeUnit(
+                    value: toPersianDigits(units[index].$1),
+                    label: units[index].$2,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _FlipTimeUnit extends StatelessWidget {
+  const _FlipTimeUnit({required this.value, required this.label});
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Row(
+          children: [
+            for (final digit in value.split(''))
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: _FlipDigit(digit: digit),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white60,
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _FlipDigit extends StatelessWidget {
+  const _FlipDigit({required this.digit});
+
+  final String digit;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 48,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(6),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            const DecoratedBox(decoration: BoxDecoration(gradient: _saleTimerGradient)),
+            const Align(
+              alignment: Alignment.center,
+              child: SizedBox(
+                height: 1,
+                child: ColoredBox(color: Color(0xFF9D1F39)),
+              ),
+            ),
+            Center(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                transitionBuilder: (child, animation) => ClipRect(
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 0.25),
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: child,
+                  ),
+                ),
+                child: Text(
+                  digit,
+                  key: ValueKey(digit),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 28,
+                    height: 1,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

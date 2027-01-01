@@ -16,6 +16,7 @@ import '../models/store_config.dart';
 import '../models/user.dart';
 import '../services/auth_service.dart';
 import '../services/blog_service.dart';
+import '../services/cart_service.dart';
 import '../services/catalog_service.dart';
 import '../services/checkout_service.dart';
 import '../services/geocoding_service.dart';
@@ -160,6 +161,9 @@ final productReviewsProvider =
 
 final checkoutServiceProvider = Provider<CheckoutService>(
     (ref) => CheckoutService(ref.watch(apiClientProvider)));
+
+final cartServiceProvider = Provider<CartService>(
+    (ref) => const LocalCartService());
 
 final gatewaysProvider =
     FutureProvider<List<PaymentGateway>>((ref) async {

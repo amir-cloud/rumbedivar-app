@@ -7,8 +7,13 @@ backed by the `rumbedivar/v1` WordPress plugin API
 ## Stack
 
 Flutter 3.x / Dart 3.12 · Riverpod state · GoRouter navigation ·
-server-driven config & landing content · local cart in secure storage ·
+server-driven config & landing content · encrypted local cart cache with WooCommerce session sync ·
 JWT auth (password + SMS OTP) with one-shot refresh retry.
+
+Production cart changes sync to the WooCommerce session through the WordPress
+plugin, and scheduled-sale dates appear as a countdown on product details.
+For Flutter web deployments, configure the plugin's allowed origins to include
+the app origin so browser cart requests can send session cookies.
 
 ## Run
 
@@ -48,7 +53,8 @@ powershell -File scripts/store_health_check.ps1    # nightly judge: analyze + te
 ## Notes
 
 - Single-locale app: UI strings are Persian, locale is locked to `fa-IR`.
-- Cart, favorites and submitted reviews are stored on-device only
-  (cart in encrypted storage); server remains authoritative for orders.
+- Cart state is cached in encrypted storage and synchronized to the
+  WooCommerce session through the WordPress plugin; server prices and order
+  totals remain authoritative at checkout.
 - Store readiness (backup rules, privacy manifest, account deletion)
   is guarded by `scripts/store_health_check.ps1` — see `docs/store-health/LOOP.md`.

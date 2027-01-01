@@ -74,12 +74,16 @@ class CheckoutService {
     String? coupon,
     DiscreetDelivery delivery = DiscreetDelivery.locker,
     String? shippingMethod,
+    bool useWooCommerceCart = false,
   }) async {
     final body = {
       'billing': billing.toJson(),
       'shipping': shipping.toJson(),
       'payment_method': paymentMethod,
-      'items': items.map((e) => e.toOrderItem()).toList(),
+      if (useWooCommerceCart)
+        'use_wc_cart': true
+      else
+        'items': items.map((e) => e.toOrderItem()).toList(),
       'is_app_order': true,
       'delivery_method': delivery.apiValue,
       if (note != null && note.isNotEmpty) 'note': note,

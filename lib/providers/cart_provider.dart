@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/result.dart';
 import '../models/cart.dart';
 import '../models/product.dart';
+import '../services/cart_service.dart';
 import 'app_providers.dart';
 
 /// Local cart (Issue #2 Step 4 decision).
@@ -26,7 +27,7 @@ class CartState {
 }
 
 class CartNotifier extends StateNotifier<CartState> {
-  CartNotifier(this._ref, [FlutterSecureStorage? storage])
+  CartNotifier(this._ref, this._service, [FlutterSecureStorage? storage])
       : _secure = storage ??
             const FlutterSecureStorage(
               aOptions: AndroidOptions(encryptedSharedPreferences: true),
@@ -34,10 +35,12 @@ class CartNotifier extends StateNotifier<CartState> {
                   accessibility: KeychainAccessibility.first_unlock_this_device),
             ),
         super(const CartState()) {
-    _restore();
+    _ready = _restore();
   }
   final Ref _ref;
+  final CartService _service;
   final FlutterSecureStorage _secure;
+  late final Future<void> _ready;
   static const _key = 'local_cart_v1';
 
   int get _maxQty {
@@ -55,6 +58,7 @@ class CartNotifier extends StateNotifier<CartState> {
   Future<void> _restore() async {
     try {
       final raw = await _secure.read(key: _key);
+      List<CartItem> list = const [];
       if (raw == null || raw.isEmpty) {
         // Best-effort: wipe legacy plaintext prefs cart if present.
         try {
@@ -63,15 +67,26 @@ class CartNotifier extends StateNotifier<CartState> {
         } catch (e) {
           debugLog(e);
         }
-        state = state.copyWith(loaded: true);
-        return;
+      } else {
+        list = (jsonDecode(raw) as List)
+            .whereType<Map<String, dynamic>>()
+            .map(CartItem.fromJson)
+            .where((i) => i.productId != 0 && i.quantity > 0)
+            .toList();
       }
-      final list = (jsonDecode(raw) as List)
-          .whereType<Map<String, dynamic>>()
-          .map(CartItem.fromJson)
-          .where((i) => i.productId != 0 && i.quantity > 0)
-          .toList();
       state = CartState(items: list, loaded: true);
+      if (_service.isRemote) {
+        try {
+          final remoteItems = await _service.getCart();
+          final items = remoteItems.isEmpty && list.isNotEmpty
+              ? await _service.syncCart(list)
+              : remoteItems;
+          state = CartState(items: items, loaded: true);
+          await _persist();
+        } catch (e) {
+          debugLog(e);
+        }
+      }
     } catch (e) {
       debugLog(e);
       state = state.copyWith(loaded: true);
@@ -99,58 +114,64 @@ class CartNotifier extends StateNotifier<CartState> {
       int variationId = 0,
       Map<String, dynamic>? variation,
       String? priceRaw}) async {
+    await _ready;
     final q = _clamp(qty);
     final idx = state.items.indexWhere((e) =>
         e.productId == p.id && e.variationId == variationId);
+    final next = List<CartItem>.from(state.items);
     if (idx >= 0) {
       final cur = state.items[idx];
-      final next = List<CartItem>.from(state.items);
       next[idx] = cur.copyWith(quantity: _clamp(cur.quantity + q));
-      state = state.copyWith(items: next, loaded: true);
     } else {
-      state = state.copyWith(
-          items: [
-            ...state.items,
-            CartItem.fromProduct(p,
-                qty: q,
-                variationId: variationId,
-                variation: variation,
-                priceRaw: priceRaw)
-          ],
-          loaded: true);
+      next.add(CartItem.fromProduct(p,
+          qty: q,
+          variationId: variationId,
+          variation: variation,
+          priceRaw: priceRaw));
     }
+    final items = _service.isRemote ? await _service.syncCart(next) : next;
+    state = state.copyWith(items: items, loaded: true);
     await _persist();
   }
 
-  Future<void> setQty(int productId, int qty, {int variationId = 0}) {
+  Future<void> setQty(int productId, int qty, {int variationId = 0}) async {
+    await _ready;
     if (qty <= 0) {
-      return remove(productId, variationId: variationId);
+      await remove(productId, variationId: variationId);
+      return;
     }
     final next = state.items
         .map((e) => e.productId == productId && e.variationId == variationId
             ? e.copyWith(quantity: _clamp(qty))
             : e)
         .toList();
-    state = state.copyWith(items: next, loaded: true);
-    return _persist();
+    await _saveItems(next);
   }
 
-  Future<void> remove(int productId, {int variationId = 0}) {
-    state = state.copyWith(
-        items: state.items
+  Future<void> remove(int productId, {int variationId = 0}) async {
+    await _ready;
+    final next = state.items
             .where((e) => !(e.productId == productId &&
                 e.variationId == variationId))
-            .toList(),
-        loaded: true);
-    return _persist();
+            .toList();
+    await _saveItems(next);
   }
 
-  Future<void> clear() async {
+  Future<void> clear({bool syncRemote = true}) async {
+    await _ready;
+    if (_service.isRemote && syncRemote) await _service.clearCart();
     state = const CartState(items: [], loaded: true);
+    await _persist();
+  }
+
+  Future<void> _saveItems(List<CartItem> items) async {
+    final savedItems =
+        _service.isRemote ? await _service.syncCart(items) : items;
+    state = state.copyWith(items: savedItems, loaded: true);
     await _persist();
   }
 }
 
 final cartProvider =
     StateNotifierProvider<CartNotifier, CartState>(
-        (ref) => CartNotifier(ref));
+        (ref) => CartNotifier(ref, ref.watch(cartServiceProvider)));

@@ -36,6 +36,7 @@ import 'screens/submit_review_page.dart';
 import 'screens/register_page.dart';
 import 'screens/search_page.dart';
 import 'screens/splash_page.dart';
+import 'services/cart_service.dart';
 import 'theme/negarshop_theme.dart';
 import 'widgets/animated_brand_background.dart';
 import 'widgets/app_nav.dart';
@@ -402,6 +403,10 @@ void main() async {
       );
   await appAuthState.boot();
   final overrides = <Override>[
+    if (!kDemoMode)
+      cartServiceProvider.overrideWith(
+        (ref) => WooCommerceCartService(ref.watch(apiClientProvider)),
+      ),
     if (kDemoMode) ...[
       authServiceProvider.overrideWithValue(DemoAuthService()),
       storeServiceProvider.overrideWithValue(DemoStoreService()),
