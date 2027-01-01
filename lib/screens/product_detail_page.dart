@@ -440,17 +440,23 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
                 children: [
                   Expanded(
                     flex: 11,
-                    child: _GalleryCard(
-                      gallery: gallery,
-                      hasGallery: hasGallery,
-                      index: _galleryIndex,
-                      onChanged: (i) => setState(() => _galleryIndex = i),
-                      controller: _pageCtrl,
-                      liked: isFavorite,
-                      showFavorite: favoritesCfg.enabled,
-                      onLike: () =>
-                          ref.read(favoritesProvider.notifier).toggle(p.id),
-                      hasVideo: p.videoUrl.isNotEmpty,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _ProductBreadcrumb(product: p),
+                        _GalleryCard(
+                          gallery: gallery,
+                          hasGallery: hasGallery,
+                          index: _galleryIndex,
+                          onChanged: (i) => setState(() => _galleryIndex = i),
+                          controller: _pageCtrl,
+                          liked: isFavorite,
+                          showFavorite: favoritesCfg.enabled,
+                          onLike: () =>
+                              ref.read(favoritesProvider.notifier).toggle(p.id),
+                          hasVideo: p.videoUrl.isNotEmpty,
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -510,16 +516,23 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
                 ],
               )
             else ...[
-              _GalleryCard(
-                gallery: gallery,
-                hasGallery: hasGallery,
-                index: _galleryIndex,
-                onChanged: (i) => setState(() => _galleryIndex = i),
-                controller: _pageCtrl,
-                liked: isFavorite,
-                showFavorite: favoritesCfg.enabled,
-                onLike: () => ref.read(favoritesProvider.notifier).toggle(p.id),
-                hasVideo: p.videoUrl.isNotEmpty,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _ProductBreadcrumb(product: p),
+                  _GalleryCard(
+                    gallery: gallery,
+                    hasGallery: hasGallery,
+                    index: _galleryIndex,
+                    onChanged: (i) => setState(() => _galleryIndex = i),
+                    controller: _pageCtrl,
+                    liked: isFavorite,
+                    showFavorite: favoritesCfg.enabled,
+                    onLike: () =>
+                        ref.read(favoritesProvider.notifier).toggle(p.id),
+                    hasVideo: p.videoUrl.isNotEmpty,
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
               _TitleBox(
@@ -1082,6 +1095,90 @@ class _ToolBtn extends StatelessWidget {
 
 // ─── Title box (.product-title-wrapper) ──────────────────────────────────────
 
+class _ProductBreadcrumb extends StatelessWidget {
+  const _ProductBreadcrumb({required this.product});
+
+  final Product product;
+
+  @override
+  Widget build(BuildContext context) {
+    final cats = product.categoryNames;
+    const sep = Icon(Icons.chevron_right, size: 14, color: Colors.black);
+    Widget crumb(
+      String label, {
+      VoidCallback? onTap,
+      bool isCurrent = false,
+    }) {
+      final text = Text(
+        label,
+        maxLines: 1,
+        softWrap: false,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: isCurrent ? FontWeight.w700 : FontWeight.normal,
+          color: isCurrent ? NegarColors.dark : NegarColors.muted,
+        ),
+      );
+      return InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: text,
+        ),
+      );
+    }
+
+    final crumbs = <Widget>[
+      InkWell(
+        onTap: () => context.go('/home'),
+        child: const Padding(
+          padding: EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.home_outlined, size: 16, color: Colors.black),
+              SizedBox(width: 4),
+              Text(
+                'خانه',
+                style: TextStyle(fontSize: 12, color: NegarColors.muted),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ];
+    final shownCats = cats.take(3).toList();
+    for (var i = 0; i < shownCats.length; i++) {
+      final cid =
+          i < product.categoryIds.length ? product.categoryIds[i] : 0;
+      crumbs.add(sep);
+      crumbs.add(
+        crumb(
+          shownCats[i],
+          onTap: cid > 0
+              ? () => context.push('/category/$cid', extra: shownCats[i])
+              : null,
+        ),
+      );
+    }
+    crumbs
+      ..add(sep)
+      ..add(crumb(product.name, isCurrent: true));
+
+    return Padding(
+      key: const ValueKey('product-breadcrumb'),
+      padding: const EdgeInsets.only(left: 6, right: 6, bottom: 8),
+      child: Align(
+        alignment: Alignment.centerRight,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(mainAxisSize: MainAxisSize.min, children: crumbs),
+        ),
+      ),
+    );
+  }
+}
+
 class _TitleBox extends StatelessWidget {
   const _TitleBox({required this.product, this.onReviewsTap, this.onQnaTap});
   final Product product;
@@ -1090,98 +1187,12 @@ class _TitleBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cats = product.categoryNames;
     return Container(
       decoration: negarCardDecoration(),
       padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Breadcrumb: خانه / دسته‌ها / نام محصول (last = current page).
-          // Category crumbs tap through to their category page.
-          Builder(
-            builder: (context) {
-              const sep = Icon(
-                Icons.chevron_right,
-                size: 14,
-                color: Colors.black,
-              );
-              Widget crumb(
-                String label, {
-                VoidCallback? onTap,
-                bool isCurrent = false,
-              }) {
-                final text = Text(
-                  label,
-                  maxLines: 1,
-                  softWrap: false,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: isCurrent ? FontWeight.w700 : FontWeight.normal,
-                    color: isCurrent ? NegarColors.dark : NegarColors.muted,
-                  ),
-                );
-                return InkWell(
-                  onTap: onTap,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: text,
-                  ),
-                );
-              }
-
-              final crumbs = <Widget>[
-                InkWell(
-                  onTap: () => context.go('/home'),
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.home_outlined,
-                          size: 16,
-                          color: Colors.black,
-                        ),
-                        SizedBox(width: 4),
-                        Text(
-                          'خانه',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: NegarColors.muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ];
-              final shownCats = cats.take(3).toList();
-              for (var i = 0; i < shownCats.length; i++) {
-                final cid = i < product.categoryIds.length
-                    ? product.categoryIds[i]
-                    : 0;
-                crumbs.add(sep);
-                crumbs.add(
-                  crumb(
-                    shownCats[i],
-                    onTap: cid > 0
-                        ? () => context.push(
-                            '/category/$cid',
-                            extra: shownCats[i],
-                          )
-                        : null,
-                  ),
-                );
-              }
-              crumbs.add(sep);
-              crumbs.add(crumb(product.name, isCurrent: true));
-              return SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(mainAxisSize: MainAxisSize.min, children: crumbs),
-              );
-            },
-          ),
           if (product.brand.isNotEmpty) ...[
             const SizedBox(height: 8),
             // .product-single-taxonomies — brand

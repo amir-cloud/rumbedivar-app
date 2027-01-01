@@ -106,12 +106,23 @@ void main() {
       (tester) async {
     await _pumpProduct(tester);
 
-    // Breadcrumb above the title: خانه / دسته / نام محصول. Checked
-    // before scrolling, while the title box is still built.
+    // Breadcrumb sits immediately above the product image.
     expect(find.byIcon(Icons.home_outlined), findsWidgets);
     expect(find.text('خانه'), findsWidgets);
     expect(find.text('مراقبت شخصی'), findsWidgets);
     expect(find.byIcon(Icons.chevron_right), findsWidgets);
+    final breadcrumb = find.byKey(const ValueKey('product-breadcrumb'));
+    final breadcrumbBottom = tester.getBottomLeft(breadcrumb).dy;
+    final productImageTop = tester.getTopLeft(find.byType(PageView)).dy;
+    expect(breadcrumbBottom, lessThan(productImageTop));
+    final homeIcon = find.descendant(
+      of: breadcrumb,
+      matching: find.byIcon(Icons.home_outlined),
+    );
+    expect(
+      tester.getTopRight(homeIcon).dx,
+      greaterThan(tester.getRect(breadcrumb).right - 10),
+    );
     // (Technical specs + seller info are asserted below after
     // scrolling to them — the intro box pushes them out of the
     // initially built cache region.)
@@ -121,7 +132,7 @@ void main() {
     expect(find.textContaining('امتیاز 132 کاربر'), findsOneWidget);
     expect(find.text('132 دیدگاه'), findsOneWidget);
     expect(find.text('پرسش و پاسخ'), findsOneWidget);
-    // Product title below the breadcrumb is bold.
+    // Product title remains bold.
     final title = tester.widget<Text>(find.byWidgetPredicate(
       (w) =>
           w is Text &&
@@ -131,6 +142,11 @@ void main() {
     expect(title.style?.fontWeight, FontWeight.bold);
 
     // Product introduction section below the title box, with usage.
+    await tester.scrollUntilVisible(
+      find.text('معرفی کالا'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('معرفی کالا'), findsOneWidget);
     expect(find.textContaining('رطوبت پوست را حفظ'), findsOneWidget);
     expect(find.text('روش استفاده'), findsOneWidget);
