@@ -34,10 +34,15 @@ class ProductDetailPage extends ConsumerWidget {
     final detail = ref.watch(productDetailProvider(id));
     final reviews = ref.watch(productReviewsProvider(id));
     final cartCount = ref.watch(cartProvider).count;
-    final pageBackground = parseHexColor(ref.watch(bootProvider).maybeWhen(
-          data: (b) => b.config.appearance.pageBackgroundColor,
-          orElse: () => null,
-        )) ??
+    final pageBackground =
+        parseHexColor(
+          ref
+              .watch(bootProvider)
+              .maybeWhen(
+                data: (b) => b.config.appearance.pageBackgroundColor,
+                orElse: () => null,
+              ),
+        ) ??
         NegarColors.pageBg;
     return Scaffold(
       backgroundColor: pageBackground,
@@ -68,8 +73,10 @@ class ProductDetailPage extends ConsumerWidget {
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('پیوند محصول کپی شد',
-                      textDirection: TextDirection.rtl),
+                  content: Text(
+                    'پیوند محصول کپی شد',
+                    textDirection: TextDirection.rtl,
+                  ),
                 ),
               );
             },
@@ -84,8 +91,7 @@ class ProductDetailPage extends ConsumerWidget {
             ref.invalidate(productReviewsProvider(id));
           },
           child: detail.when(
-            loading: () =>
-                const Center(child: CircularProgressIndicator()),
+            loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => ListView(
               children: [
                 Padding(
@@ -148,18 +154,18 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
     for (final v in p.variations.whereType<Map>()) {
       final attrs = v['attributes'];
       if (attrs is! Map || attrs.isEmpty) continue;
-      if (attrs.entries
-          .every((e) => _selectedAttrs['${e.key}'] == '${e.value}')) {
+      if (attrs.entries.every(
+        (e) => _selectedAttrs['${e.key}'] == '${e.value}',
+      )) {
         return Map<String, dynamic>.from(v);
       }
     }
     return null;
   }
 
-  int _variationIdOf(Map<String, dynamic> v) =>
-      v['id'] is num
-          ? (v['id'] as num).toInt()
-          : int.tryParse('${v['id'] ?? ''}') ?? 0;
+  int _variationIdOf(Map<String, dynamic> v) => v['id'] is num
+      ? (v['id'] as num).toInt()
+      : int.tryParse('${v['id'] ?? ''}') ?? 0;
 
   String _variationPriceRaw(Map<String, dynamic> v) {
     final sale = '${v['sale_price'] ?? ''}';
@@ -201,10 +207,13 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
   Future<void> _addToCart(Product p) async {
     final matched = _matchedVariation(p);
     final variationId = matched == null ? 0 : _variationIdOf(matched);
-    final alreadyInCart = ref.read(cartProvider).items.any(
-          (i) => i.productId == p.id && i.variationId == variationId,
-        );
-    await ref.read(cartProvider.notifier).add(
+    final alreadyInCart = ref
+        .read(cartProvider)
+        .items
+        .any((i) => i.productId == p.id && i.variationId == variationId);
+    await ref
+        .read(cartProvider.notifier)
+        .add(
           p,
           variationId: variationId,
           variation: matched == null
@@ -224,8 +233,9 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
         SnackBar(
           behavior: SnackBarBehavior.floating,
           margin: const EdgeInsets.fromLTRB(16, 0, 16, 88),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           backgroundColor: Colors.white,
           duration: const Duration(seconds: 3),
           content: Directionality(
@@ -238,14 +248,17 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
                     color: Color(0xFFE8F5E9),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.check,
-                      size: 16, color: Colors.black),
+                  child: const Icon(Icons.check, size: 16, color: Colors.black),
                 ),
                 const SizedBox(width: 8),
                 const Expanded(
-                  child: Text('به سبد اضافه شد',
-                      style: TextStyle(
-                          color: NegarColors.dark, fontWeight: FontWeight.w700)),
+                  child: Text(
+                    'به سبد اضافه شد',
+                    style: TextStyle(
+                      color: NegarColors.dark,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
                 TextButton(
                   style: TextButton.styleFrom(
@@ -282,7 +295,9 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
   /// Scrolls the page to a tabs-section tile (building it on the way
   /// down the lazy ListView) and expands it.
   Future<void> _scrollToTile(
-      GlobalKey key, ExpansibleController controller) async {
+    GlobalKey key,
+    ExpansibleController controller,
+  ) async {
     if (!_listCtrl.hasClients) return;
     await _listCtrl.animateTo(
       _listCtrl.position.maxScrollExtent,
@@ -323,9 +338,12 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
   Widget build(BuildContext context) {
     final p = widget.product;
     final matchedVariation = _matchedVariation(p);
-    final selVariationId =
-        matchedVariation == null ? 0 : _variationIdOf(matchedVariation);
-    final cartQty = ref.watch(cartProvider).items
+    final selVariationId = matchedVariation == null
+        ? 0
+        : _variationIdOf(matchedVariation);
+    final cartQty = ref
+        .watch(cartProvider)
+        .items
         .where((i) => i.productId == p.id && i.variationId == selVariationId)
         .fold<int>(0, (s, i) => s + i.quantity);
     final selInStock = matchedVariation == null
@@ -337,16 +355,24 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
     final addEnabled =
         p.variations.isEmpty || (matchedVariation != null && selInStock);
     final gatewaysAsync = ref.watch(gatewaysProvider);
-    final paymentGateways =
-        gatewaysAsync.maybeWhen(data: (l) => l, orElse: () => const []);
-    final showPayments =
-        paymentGateways.isNotEmpty || gatewaysAsync.isLoading;
-    final terms = ref.watch(bootProvider).maybeWhen(
-        data: (b) => b.config.terms, orElse: () => const TermsConfig());
+    final paymentGateways = gatewaysAsync.maybeWhen(
+      data: (l) => l,
+      orElse: () => const [],
+    );
+    final showPayments = paymentGateways.isNotEmpty || gatewaysAsync.isLoading;
+    final terms = ref
+        .watch(bootProvider)
+        .maybeWhen(
+          data: (b) => b.config.terms,
+          orElse: () => const TermsConfig(),
+        );
     final showTerms = terms.enabled && terms.items.isNotEmpty;
-    final favoritesCfg = ref.watch(bootProvider).maybeWhen(
-        data: (b) => b.config.favorites,
-        orElse: () => const FavoritesConfig());
+    final favoritesCfg = ref
+        .watch(bootProvider)
+        .maybeWhen(
+          data: (b) => b.config.favorites,
+          orElse: () => const FavoritesConfig(),
+        );
     final isFavorite = ref.watch(favoritesProvider).contains(p.id);
     final gallery = p.gallery.isNotEmpty ? p.gallery : [p.image];
     final hasGallery = gallery.any((e) => e.isNotEmpty);
@@ -394,17 +420,18 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
                       children: [
                         _TitleBox(
                           product: p,
-                          onReviewsTap: () => _scrollToTile(
-                              _reviewsTileKey, _reviewsTileCtrl),
+                          onReviewsTap: () =>
+                              _scrollToTile(_reviewsTileKey, _reviewsTileCtrl),
                           onQnaTap: () =>
                               _scrollToTile(_qnaTileKey, _qnaTileCtrl),
                         ),
                         if (p.variations.isNotEmpty || p.colors.isNotEmpty) ...[
                           const SizedBox(height: 12),
                           _VariantsBox(
-                              product: p,
-                              selected: _selectedAttrs,
-                              onSelect: _selectVariantAttr),
+                            product: p,
+                            selected: _selectedAttrs,
+                            onSelect: _selectVariantAttr,
+                          ),
                         ],
                         if (p.intro.isNotEmpty || p.usage.isNotEmpty) ...[
                           const SizedBox(height: 12),
@@ -432,10 +459,11 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
                         ],
                         const SizedBox(height: 12),
                         _CartBox(
-                            product: p,
-                            compact: false,
-                            effectiveInStock: selInStock,
-                            effectiveStockQuantity: selStockQty),
+                          product: p,
+                          compact: false,
+                          effectiveInStock: selInStock,
+                          effectiveStockQuantity: selStockQty,
+                        ),
                       ],
                     ),
                   ),
@@ -452,8 +480,7 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
                 discount: discount,
                 liked: isFavorite,
                 showFavorite: favoritesCfg.enabled,
-                onLike: () =>
-                    ref.read(favoritesProvider.notifier).toggle(p.id),
+                onLike: () => ref.read(favoritesProvider.notifier).toggle(p.id),
                 hasVideo: p.videoUrl.isNotEmpty,
               ),
               const SizedBox(height: 12),
@@ -466,9 +493,10 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
               if (p.variations.isNotEmpty || p.colors.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 _VariantsBox(
-                    product: p,
-                    selected: _selectedAttrs,
-                    onSelect: _selectVariantAttr),
+                  product: p,
+                  selected: _selectedAttrs,
+                  onSelect: _selectVariantAttr,
+                ),
               ],
               if (p.intro.isNotEmpty || p.usage.isNotEmpty) ...[
                 const SizedBox(height: 12),
@@ -496,10 +524,11 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
               ],
               const SizedBox(height: 12),
               _CartBox(
-                  product: p,
-                  compact: false,
-                  effectiveInStock: selInStock,
-                  effectiveStockQuantity: selStockQty),
+                product: p,
+                compact: false,
+                effectiveInStock: selInStock,
+                effectiveStockQuantity: selStockQty,
+              ),
             ],
             const SizedBox(height: 12),
             const _FeaturesStrip(),
@@ -534,18 +563,19 @@ class _NegarBodyState extends ConsumerState<_NegarBody> {
             right: 0,
             bottom: 0,
             child: _StickyBuyBar(
-                product: p,
-                currency: currency,
-                onAdd: () => _addToCart(p),
-                onRemove: () => _decrementInCart(p),
-                qtyInCart: cartQty,
-                priceOverride: matchedVariation == null
-                    ? null
-                    : _variationPriceRaw(matchedVariation),
-                regularPriceOverride: matchedVariation == null
-                    ? null
-                    : '${matchedVariation['regular_price'] ?? ''}',
-                addEnabled: addEnabled),
+              product: p,
+              currency: currency,
+              onAdd: () => _addToCart(p),
+              onRemove: () => _decrementInCart(p),
+              qtyInCart: cartQty,
+              priceOverride: matchedVariation == null
+                  ? null
+                  : _variationPriceRaw(matchedVariation),
+              regularPriceOverride: matchedVariation == null
+                  ? null
+                  : '${matchedVariation['regular_price'] ?? ''}',
+              addEnabled: addEnabled,
+            ),
           ),
       ],
     );
@@ -591,42 +621,47 @@ class _GalleryCard extends StatelessWidget {
           if (onSale)
             Container(
               margin: const EdgeInsets.only(bottom: 10),
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: NegarColors.sale.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                    color: NegarColors.sale.withValues(alpha: 0.25)),
+                  color: NegarColors.sale.withValues(alpha: 0.25),
+                ),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.bolt,
-                      size: 18, color: NegarColors.warning),
+                  const Icon(Icons.bolt, size: 18, color: NegarColors.warning),
                   const SizedBox(width: 6),
-                  const Text('پیشنهاد شگفت‌انگیز',
-                      style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: NegarColors.sale)),
+                  const Text(
+                    'پیشنهاد شگفت‌انگیز',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: NegarColors.sale,
+                    ),
+                  ),
                   const Spacer(),
                   if (discount != null)
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 2),
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
                       decoration: const BoxDecoration(
                         color: NegarColors.sale,
-                        borderRadius:
-                            BorderRadius.all(Radius.circular(999)),
+                        borderRadius: BorderRadius.all(Radius.circular(999)),
                       ),
-                      child: Text('٪$discount تخفیف',
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700)),
+                      child: Text(
+                        '٪$discount تخفیف',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   const SizedBox(width: 6),
-                  const Icon(Icons.schedule,
-                      size: 18, color: Colors.black),
+                  const Icon(Icons.schedule, size: 18, color: Colors.black),
                 ],
               ),
             ),
@@ -640,16 +675,19 @@ class _GalleryCard extends StatelessWidget {
                 ),
                 child: !hasGallery
                     ? const Center(
-                        child: Icon(Icons.image_outlined,
-                            size: 64, color: Colors.black))
+                        child: Icon(
+                          Icons.image_outlined,
+                          size: 64,
+                          color: Colors.black,
+                        ),
+                      )
                     : PageView.builder(
                         controller: controller,
                         itemCount: gallery.length,
                         onPageChanged: onChanged,
                         itemBuilder: (_, i) => Padding(
                           padding: const EdgeInsets.all(4),
-                          child: DemoImage(
-                              url: gallery[i], borderRadius: 12),
+                          child: DemoImage(url: gallery[i], borderRadius: 12),
                         ),
                       ),
               ),
@@ -661,21 +699,20 @@ class _GalleryCard extends StatelessWidget {
                   children: [
                     if (showFavorite)
                       _ToolBtn(
-                        icon: liked
-                            ? Icons.favorite
-                            : Icons.favorite_border,
+                        icon: liked ? Icons.favorite : Icons.favorite_border,
                         color: liked ? NegarColors.sale : null,
                         tooltip: 'علاقه‌مندی',
                         onTap: onLike,
                       ),
+                    _ToolBtn(icon: Icons.share_outlined, tooltip: 'اشتراک'),
                     _ToolBtn(
-                        icon: Icons.share_outlined, tooltip: 'اشتراک'),
+                      icon: Icons.compare_arrows_outlined,
+                      tooltip: 'مقایسه',
+                    ),
                     _ToolBtn(
-                        icon: Icons.compare_arrows_outlined,
-                        tooltip: 'مقایسه'),
-                    _ToolBtn(
-                        icon: Icons.notifications_outlined,
-                        tooltip: 'خبرم کن'),
+                      icon: Icons.notifications_outlined,
+                      tooltip: 'خبرم کن',
+                    ),
                   ],
                 ),
               ),
@@ -685,16 +722,20 @@ class _GalleryCard extends StatelessWidget {
                   right: 8,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 4),
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: const BoxDecoration(
                       color: NegarColors.sale,
-                      borderRadius:
-                          BorderRadius.all(Radius.circular(999)),
+                      borderRadius: BorderRadius.all(Radius.circular(999)),
                     ),
-                    child: Text('٪$discount',
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800)),
+                    child: Text(
+                      '٪$discount',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
                 ),
             ],
@@ -708,16 +749,16 @@ class _GalleryCard extends StatelessWidget {
                 scrollDirection: Axis.horizontal,
                 reverse: true,
                 itemCount: gallery.length,
-                separatorBuilder: (_, _) =>
-                    const SizedBox(width: 8),
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (_, i) {
                   final selected = i == (index % gallery.length);
                   return GestureDetector(
                     onTap: () {
-                      controller.animateToPage(i,
-                          duration:
-                              const Duration(milliseconds: 250),
-                          curve: Curves.easeOut);
+                      controller.animateToPage(
+                        i,
+                        duration: const Duration(milliseconds: 250),
+                        curve: Curves.easeOut,
+                      );
                       onChanged(i);
                     },
                     child: Container(
@@ -733,8 +774,7 @@ class _GalleryCard extends StatelessWidget {
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(9),
-                        child: DemoImage(
-                            url: gallery[i], borderRadius: 0),
+                        child: DemoImage(url: gallery[i], borderRadius: 0),
                       ),
                     ),
                   );
@@ -748,19 +788,18 @@ class _GalleryCard extends StatelessWidget {
                 children: [
                   if (hasVideo)
                     const Chip(
-                      avatar: Icon(Icons.play_circle_outline,
-                          size: 16),
-                      label: Text('ویدیو',
-                          style: TextStyle(fontSize: 12)),
+                      avatar: Icon(Icons.play_circle_outline, size: 16),
+                      label: Text('ویدیو', style: TextStyle(fontSize: 12)),
                     ),
-                  if (hasVideo && gallery.length > 1)
-                    const SizedBox(width: 8),
+                  if (hasVideo && gallery.length > 1) const SizedBox(width: 8),
                   if (gallery.length > 1)
                     Text(
-                        '${gallery.length} تصویر — برای مشاهده همه بکشید',
-                        style: const TextStyle(
-                            fontSize: 11,
-                            color: NegarColors.muted)),
+                      '${gallery.length} تصویر — برای مشاهده همه بکشید',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: NegarColors.muted,
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -787,13 +826,14 @@ class _ToolBtn extends StatelessWidget {
         elevation: 2,
         child: InkWell(
           customBorder: const CircleBorder(),
-          onTap: onTap ??
-              () => ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(tooltip ?? 'به‌زودی'))),
+          onTap:
+              onTap ??
+              () => ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(tooltip ?? 'به‌زودی'))),
           child: Padding(
             padding: const EdgeInsets.all(8),
-            child: Icon(icon,
-                size: 18, color: Colors.black),
+            child: Icon(icon, size: 18, color: Colors.black),
           ),
         ),
       ),
@@ -804,8 +844,7 @@ class _ToolBtn extends StatelessWidget {
 // ─── Title box (.product-title-wrapper) ──────────────────────────────────────
 
 class _TitleBox extends StatelessWidget {
-  const _TitleBox(
-      {required this.product, this.onReviewsTap, this.onQnaTap});
+  const _TitleBox({required this.product, this.onReviewsTap, this.onQnaTap});
   final Product product;
   final VoidCallback? onReviewsTap;
   final VoidCallback? onQnaTap;
@@ -821,69 +860,89 @@ class _TitleBox extends StatelessWidget {
         children: [
           // Breadcrumb: خانه / دسته‌ها / نام محصول (last = current page).
           // Category crumbs tap through to their category page.
-          Builder(builder: (context) {
-            const sep = Icon(Icons.chevron_right,
-                size: 14, color: Colors.black);
-            Widget crumb(String label,
-                {VoidCallback? onTap, bool isCurrent = false}) {
-              final text = Text(
-                label,
-                maxLines: 1,
-                softWrap: false,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: isCurrent ? FontWeight.w700 : FontWeight.normal,
-                  color: isCurrent ? NegarColors.dark : NegarColors.muted,
-                ),
+          Builder(
+            builder: (context) {
+              const sep = Icon(
+                Icons.chevron_right,
+                size: 14,
+                color: Colors.black,
               );
-              return InkWell(
-                onTap: onTap,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: text,
-                ),
-              );
-            }
+              Widget crumb(
+                String label, {
+                VoidCallback? onTap,
+                bool isCurrent = false,
+              }) {
+                final text = Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: isCurrent ? FontWeight.w700 : FontWeight.normal,
+                    color: isCurrent ? NegarColors.dark : NegarColors.muted,
+                  ),
+                );
+                return InkWell(
+                  onTap: onTap,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: text,
+                  ),
+                );
+              }
 
-            final crumbs = <Widget>[
-              InkWell(
-                onTap: () => context.go('/home'),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.home_outlined,
-                          size: 16, color: Colors.black),
-                      SizedBox(width: 4),
-                      Text('خانه',
+              final crumbs = <Widget>[
+                InkWell(
+                  onTap: () => context.go('/home'),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.home_outlined,
+                          size: 16,
+                          color: Colors.black,
+                        ),
+                        SizedBox(width: 4),
+                        Text(
+                          'خانه',
                           style: TextStyle(
-                              fontSize: 12, color: NegarColors.muted)),
-                    ],
+                            fontSize: 12,
+                            color: NegarColors.muted,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ];
-            final shownCats = cats.take(3).toList();
-            for (var i = 0; i < shownCats.length; i++) {
-              final cid =
-                  i < product.categoryIds.length ? product.categoryIds[i] : 0;
+              ];
+              final shownCats = cats.take(3).toList();
+              for (var i = 0; i < shownCats.length; i++) {
+                final cid = i < product.categoryIds.length
+                    ? product.categoryIds[i]
+                    : 0;
+                crumbs.add(sep);
+                crumbs.add(
+                  crumb(
+                    shownCats[i],
+                    onTap: cid > 0
+                        ? () => context.push(
+                            '/category/$cid',
+                            extra: shownCats[i],
+                          )
+                        : null,
+                  ),
+                );
+              }
               crumbs.add(sep);
-              crumbs.add(crumb(
-                shownCats[i],
-                onTap: cid > 0
-                    ? () => context.push('/category/$cid',
-                        extra: shownCats[i])
-                    : null,
-              ));
-            }
-            crumbs.add(sep);
-            crumbs.add(crumb(product.name, isCurrent: true));
-            return SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(mainAxisSize: MainAxisSize.min, children: crumbs),
-            );
-          }),
+              crumbs.add(crumb(product.name, isCurrent: true));
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(mainAxisSize: MainAxisSize.min, children: crumbs),
+              );
+            },
+          ),
           if (product.brand.isNotEmpty) ...[
             const SizedBox(height: 8),
             // .product-single-taxonomies — brand
@@ -893,29 +952,44 @@ class _TitleBox extends StatelessWidget {
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 10, vertical: 4),
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: NegarColors.brandSoft,
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: Text(product.brand,
-                      style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: NegarColors.brandDark)),
+                  child: Text(
+                    product.brand,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: NegarColors.brandDark,
+                    ),
+                  ),
                 ),
               ],
             ),
           ],
           const SizedBox(height: 8),
-          Text(product.name,
-              style: const TextStyle(
-                  fontSize: 19, fontWeight: FontWeight.bold, height: 1.6)),
+          Text(
+            product.name,
+            style: const TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.bold,
+              height: 1.6,
+            ),
+          ),
           if (product.subtitle.isNotEmpty) ...[
             const SizedBox(height: 2),
-            Text(product.subtitle,
-                style: const TextStyle(
-                    fontSize: 13, color: NegarColors.muted, height: 1.7)),
+            Text(
+              product.subtitle,
+              style: const TextStyle(
+                fontSize: 13,
+                color: NegarColors.muted,
+                height: 1.7,
+              ),
+            ),
           ],
           // .product-ribbons
           if (product.ribbons.isNotEmpty) ...[
@@ -924,19 +998,26 @@ class _TitleBox extends StatelessWidget {
               spacing: 6,
               runSpacing: 6,
               children: product.ribbons
-                  .map((r) => Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: NegarColors.dark,
-                          borderRadius: BorderRadius.circular(999),
+                  .map(
+                    (r) => Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: NegarColors.dark,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '${r['title'] ?? 'ویژه'}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
                         ),
-                        child: Text('${r['title'] ?? 'ویژه'}',
-                            style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700)),
-                      ))
+                      ),
+                    ),
+                  )
                   .toList(),
             ),
           ] else if (product.onSale) ...[
@@ -946,31 +1027,42 @@ class _TitleBox extends StatelessWidget {
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 10, vertical: 4),
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: NegarColors.sale.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(
-                        color: NegarColors.sale.withValues(alpha: 0.3)),
+                      color: NegarColors.sale.withValues(alpha: 0.3),
+                    ),
                   ),
-                  child: const Text('فروش ویژه',
-                      style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: NegarColors.sale)),
+                  child: const Text(
+                    'فروش ویژه',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: NegarColors.sale,
+                    ),
+                  ),
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 10, vertical: 4),
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: NegarColors.success.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(999),
                   ),
-                  child: const Text('گارانتی اصالت',
-                      style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF047857))),
+                  child: const Text(
+                    'گارانتی اصالت',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF047857),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -991,7 +1083,9 @@ class _TitleBox extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                      fontSize: 12.5, fontWeight: FontWeight.w600),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -1002,15 +1096,20 @@ class _TitleBox extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.chat_bubble_outline,
-                          size: 16, color: Colors.black),
+                      const Icon(
+                        Icons.chat_bubble_outline,
+                        size: 16,
+                        color: Colors.black,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         product.ratingCount > 0
                             ? '${product.ratingCount} دیدگاه'
                             : 'دیدگاه‌ها',
                         style: const TextStyle(
-                            fontSize: 12.5, color: NegarColors.muted),
+                          fontSize: 12.5,
+                          color: NegarColors.muted,
+                        ),
                       ),
                     ],
                   ),
@@ -1024,12 +1123,15 @@ class _TitleBox extends StatelessWidget {
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.help_outline,
-                          size: 16, color: Colors.black),
+                      Icon(Icons.help_outline, size: 16, color: Colors.black),
                       SizedBox(width: 4),
-                      Text('پرسش و پاسخ',
-                          style: TextStyle(
-                              fontSize: 12.5, color: NegarColors.muted)),
+                      Text(
+                        'پرسش و پاسخ',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: NegarColors.muted,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -1047,8 +1149,11 @@ class _TitleBox extends StatelessWidget {
 // ─── Color / variable-feature selectors (below the title box) ────────────────
 
 class _VariantsBox extends StatelessWidget {
-  const _VariantsBox(
-      {required this.product, required this.selected, required this.onSelect});
+  const _VariantsBox({
+    required this.product,
+    required this.selected,
+    required this.onSelect,
+  });
   final Product product;
   final Map<String, String> selected;
   final void Function(String key, String value) onSelect;
@@ -1074,7 +1179,11 @@ class _VariantsBox extends StatelessWidget {
         _labelFor(key).contains('رنگ');
   }
 
-  Widget _groupSection(String key, List<String> values, {bool swatches = false}) {
+  Widget _groupSection(
+    String key,
+    List<String> values, {
+    bool swatches = false,
+  }) {
     final label = key == '_color' ? 'رنگ' : _labelFor(key);
     final sel = selected[key];
     return Column(
@@ -1082,14 +1191,16 @@ class _VariantsBox extends StatelessWidget {
       children: [
         Row(
           children: [
-            Text(label,
-                style: const TextStyle(
-                    fontSize: 13, fontWeight: FontWeight.w700)),
+            Text(
+              label,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            ),
             if (sel != null && key != '_color') ...[
               const SizedBox(width: 4),
-              Text(': $sel',
-                  style: const TextStyle(
-                      fontSize: 12, color: NegarColors.muted)),
+              Text(
+                ': $sel',
+                style: const TextStyle(fontSize: 12, color: NegarColors.muted),
+              ),
             ],
           ],
         ),
@@ -1114,20 +1225,25 @@ class _VariantsBox extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 8),
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
                       color: selected[key] == v
                           ? NegarColors.brand
                           : NegarColors.chipBg,
                       borderRadius: BorderRadius.circular(999),
                     ),
-                    child: Text(v,
-                        style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: selected[key] == v
-                                ? Colors.white
-                                : NegarColors.dark)),
+                    child: Text(
+                      v,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: selected[key] == v
+                            ? Colors.white
+                            : NegarColors.dark,
+                      ),
+                    ),
                   ),
                 ),
             ],
@@ -1138,8 +1254,8 @@ class _VariantsBox extends StatelessWidget {
 
   Widget _swatch(String key, String value) {
     final isSel = selected[key] == value;
-    final color = colorFromHex(productColorHexOf(value) ?? '') ??
-        Colors.grey.shade300;
+    final color =
+        colorFromHex(productColorHexOf(value) ?? '') ?? Colors.grey.shade300;
     return InkWell(
       onTap: () => onSelect(key, value),
       customBorder: const CircleBorder(),
@@ -1154,11 +1270,7 @@ class _VariantsBox extends StatelessWidget {
             width: isSel ? 2.5 : 1,
           ),
         ),
-        child: isSel
-            ? Icon(Icons.check,
-                size: 18,
-                color: Colors.black)
-            : null,
+        child: isSel ? Icon(Icons.check, size: 18, color: Colors.black) : null,
       ),
     );
   }
@@ -1182,8 +1294,9 @@ class _VariantsBox extends StatelessWidget {
       sections.add(_groupSection('_color', product.colors, swatches: true));
     }
     for (final entry in groups.entries) {
-      sections.add(_groupSection(entry.key, entry.value,
-          swatches: _isColorKey(entry.key)));
+      sections.add(
+        _groupSection(entry.key, entry.value, swatches: _isColorKey(entry.key)),
+      );
     }
 
     return Container(
@@ -1196,9 +1309,10 @@ class _VariantsBox extends StatelessWidget {
             children: [
               Icon(Icons.tune_outlined, size: 18, color: Colors.black),
               SizedBox(width: 6),
-              Text('رنگ‌بندی و ویژگی‌ها',
-                  style:
-                      TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+              Text(
+                'رنگ‌بندی و ویژگی‌ها',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              ),
             ],
           ),
           for (var i = 0; i < sections.length; i++) ...[
@@ -1227,38 +1341,40 @@ class _IntroBox extends StatelessWidget {
         children: [
           const Row(
             children: [
-              Icon(Icons.article_outlined,
-                  size: 18, color: Colors.black),
+              Icon(Icons.article_outlined, size: 18, color: Colors.black),
               SizedBox(width: 6),
-              Text('معرفی کالا',
-                  style:
-                      TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+              Text(
+                'معرفی کالا',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              ),
             ],
           ),
           if (intro.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(intro,
-                style: const TextStyle(fontSize: 13.5, height: 1.9)),
+            Text(intro, style: const TextStyle(fontSize: 13.5, height: 1.9)),
           ],
           if (intro.isNotEmpty && usage.isNotEmpty)
             const Divider(height: 20, thickness: 0.5),
           if (usage.isNotEmpty) ...[
             const Row(
               children: [
-                Icon(Icons.menu_book_outlined,
-                    size: 16, color: Colors.black),
+                Icon(Icons.menu_book_outlined, size: 16, color: Colors.black),
                 SizedBox(width: 6),
-                Text('روش استفاده',
-                    style: TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w700)),
+                Text(
+                  'روش استفاده',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                ),
               ],
             ),
             const SizedBox(height: 6),
-            Text(usage,
-                style: const TextStyle(
-                    fontSize: 13.5,
-                    height: 1.9,
-                    color: NegarColors.muted)),
+            Text(
+              usage,
+              style: const TextStyle(
+                fontSize: 13.5,
+                height: 1.9,
+                color: NegarColors.muted,
+              ),
+            ),
           ],
         ],
       ),
@@ -1283,18 +1399,17 @@ class _TechSpecsBox extends StatelessWidget {
         children: [
           const Row(
             children: [
-              Icon(Icons.list_alt_outlined,
-                  size: 18, color: Colors.black),
+              Icon(Icons.list_alt_outlined, size: 18, color: Colors.black),
               SizedBox(width: 6),
-              Text('مشخصات کالا',
-                  style:
-                      TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+              Text(
+                'مشخصات کالا',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              ),
             ],
           ),
           const SizedBox(height: 10),
           if (p.sku.isNotEmpty)
-            _MetaRow(
-                icon: Icons.tag_outlined, title: 'کد کالا:', value: p.sku),
+            _MetaRow(icon: Icons.tag_outlined, title: 'کد کالا:', value: p.sku),
           for (final e in p.attributes.entries)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -1303,14 +1418,22 @@ class _TechSpecsBox extends StatelessWidget {
                 children: [
                   SizedBox(
                     width: 110,
-                    child: Text(e.key,
-                        style: const TextStyle(
-                            fontSize: 12.5, color: NegarColors.muted)),
+                    child: Text(
+                      e.key,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: NegarColors.muted,
+                      ),
+                    ),
                   ),
                   Expanded(
-                    child: Text('${e.value}',
-                        style: const TextStyle(
-                            fontSize: 12.5, fontWeight: FontWeight.w600)),
+                    child: Text(
+                      '${e.value}',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -1336,26 +1459,26 @@ class _SellerBox extends StatelessWidget {
         children: [
           const Row(
             children: [
-              Icon(Icons.store_outlined,
-                  size: 18, color: Colors.black),
+              Icon(Icons.store_outlined, size: 18, color: Colors.black),
               SizedBox(width: 6),
-              Text('اطلاعات فروشنده',
-                  style:
-                      TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+              Text(
+                'اطلاعات فروشنده',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              ),
             ],
           ),
           const SizedBox(height: 10),
           if (p.vendorName.isNotEmpty)
             _MetaRow(
-                icon: Icons.store_outlined,
-                title: 'فروشنده:',
-                value: p.vendorName),
+              icon: Icons.store_outlined,
+              title: 'فروشنده:',
+              value: p.vendorName,
+            ),
           if (p.salesCount > 0)
             _MetaRow(
               icon: Icons.trending_up_outlined,
               title: '',
-              value:
-                  '${p.salesCount > 50 ? '+50' : p.salesCount} فروش موفق',
+              value: '${p.salesCount > 50 ? '+50' : p.salesCount} فروش موفق',
               valueColor: NegarColors.muted,
             ),
         ],
@@ -1382,12 +1505,15 @@ class _TermsBox extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.policy_outlined,
-                  size: 18, color: Colors.black),
+              const Icon(Icons.policy_outlined, size: 18, color: Colors.black),
               const SizedBox(width: 6),
-              Text(config.displayTitle,
-                  style: const TextStyle(
-                      fontSize: 14, fontWeight: FontWeight.w700)),
+              Text(
+                config.displayTitle,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -1407,11 +1533,14 @@ class _TermsBox extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(config.items[i],
-                      style: const TextStyle(
-                          fontSize: 12.5,
-                          color: NegarColors.dark,
-                          height: 1.6)),
+                  child: Text(
+                    config.items[i],
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: NegarColors.dark,
+                      height: 1.6,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -1438,12 +1567,16 @@ class _ServicesBox extends StatelessWidget {
         children: [
           const Row(
             children: [
-              Icon(Icons.home_repair_service_outlined,
-                  size: 18, color: Colors.black),
+              Icon(
+                Icons.home_repair_service_outlined,
+                size: 18,
+                color: Colors.black,
+              ),
               SizedBox(width: 6),
-              Text('خدمات کالا',
-                  style:
-                      TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+              Text(
+                'خدمات کالا',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -1452,23 +1585,33 @@ class _ServicesBox extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.check_circle_outline,
-                    size: 18, color: Colors.black),
+                const Icon(
+                  Icons.check_circle_outline,
+                  size: 18,
+                  color: Colors.black,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(product.services[i].title,
-                          style: const TextStyle(
-                              fontSize: 13, fontWeight: FontWeight.w600)),
+                      Text(
+                        product.services[i].title,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                       if (product.services[i].description.isNotEmpty) ...[
                         const SizedBox(height: 2),
-                        Text(product.services[i].description,
-                            style: const TextStyle(
-                                fontSize: 12.5,
-                                color: NegarColors.muted,
-                                height: 1.6)),
+                        Text(
+                          product.services[i].description,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: NegarColors.muted,
+                            height: 1.6,
+                          ),
+                        ),
                       ],
                     ],
                   ),
@@ -1489,11 +1632,11 @@ class _PaymentMethodsBox extends StatelessWidget {
   final AsyncValue<List<PaymentGateway>> gateways;
 
   static IconData _iconFor(String id) => switch (id) {
-        'cod' => Icons.point_of_sale_outlined,
-        'bacs' => Icons.credit_card_outlined,
-        'cheque' => Icons.description_outlined,
-        _ => Icons.payments_outlined,
-      };
+    'cod' => Icons.point_of_sale_outlined,
+    'bacs' => Icons.credit_card_outlined,
+    'cheque' => Icons.description_outlined,
+    _ => Icons.payments_outlined,
+  };
 
   static String _descriptionFor(PaymentGateway g) {
     if (g.description.isNotEmpty) return g.description;
@@ -1515,12 +1658,12 @@ class _PaymentMethodsBox extends StatelessWidget {
         children: [
           const Row(
             children: [
-              Icon(Icons.payments_outlined,
-                  size: 18, color: Colors.black),
+              Icon(Icons.payments_outlined, size: 18, color: Colors.black),
               SizedBox(width: 6),
-              Text('روش پرداخت',
-                  style:
-                      TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+              Text(
+                'روش پرداخت',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -1538,27 +1681,31 @@ class _PaymentMethodsBox extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(_iconFor(list[i].id),
-                          size: 20, color: Colors.black),
+                      Icon(_iconFor(list[i].id), size: 20, color: Colors.black),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                                list[i].title.isNotEmpty
-                                    ? list[i].title
-                                    : list[i].id,
-                                style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600)),
+                              list[i].title.isNotEmpty
+                                  ? list[i].title
+                                  : list[i].id,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                             if (_descriptionFor(list[i]).isNotEmpty) ...[
                               const SizedBox(height: 2),
-                              Text(_descriptionFor(list[i]),
-                                  style: const TextStyle(
-                                      fontSize: 12,
-                                      color: NegarColors.muted,
-                                      height: 1.6)),
+                              Text(
+                                _descriptionFor(list[i]),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: NegarColors.muted,
+                                  height: 1.6,
+                                ),
+                              ),
                             ],
                           ],
                         ),
@@ -1576,8 +1723,11 @@ class _PaymentMethodsBox extends StatelessWidget {
 }
 
 class _CartStepper extends StatelessWidget {
-  const _CartStepper(
-      {required this.qty, required this.onAdd, required this.onRemove});
+  const _CartStepper({
+    required this.qty,
+    required this.onAdd,
+    required this.onRemove,
+  });
   final int qty;
   final VoidCallback onAdd;
   final VoidCallback onRemove;
@@ -1605,14 +1755,18 @@ class _CartStepper extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text('$qty',
-                    style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: NegarColors.dark)),
-                const Text('عدد در سبد',
-                    style:
-                        TextStyle(fontSize: 10, color: NegarColors.muted)),
+                Text(
+                  '$qty',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: NegarColors.dark,
+                  ),
+                ),
+                const Text(
+                  'عدد در سبد',
+                  style: TextStyle(fontSize: 10, color: NegarColors.muted),
+                ),
               ],
             ),
           ),
@@ -1633,11 +1787,12 @@ class _CartStepper extends StatelessWidget {
 // ─── Cart box (.product-cart-box) ────────────────────────────────────────────
 
 class _CartBox extends StatelessWidget {
-  const _CartBox(
-      {required this.product,
-      this.compact = false,
-      this.effectiveInStock,
-      this.effectiveStockQuantity});
+  const _CartBox({
+    required this.product,
+    this.compact = false,
+    this.effectiveInStock,
+    this.effectiveStockQuantity,
+  });
   final Product product;
   final bool compact;
   final bool? effectiveInStock;
@@ -1659,33 +1814,36 @@ class _CartBox extends StatelessWidget {
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(
-                    horizontal: 10, vertical: 4),
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
-                  color: (effInStock
-                          ? NegarColors.inStock
-                          : NegarColors.outStock)
-                      .withValues(alpha: 0.1),
+                  color:
+                      (effInStock ? NegarColors.inStock : NegarColors.outStock)
+                          .withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                        effInStock
-                            ? Icons.check_circle
-                            : Icons.cancel_outlined,
-                        size: 14,
+                      effInStock ? Icons.check_circle : Icons.cancel_outlined,
+                      size: 14,
+                      color: effInStock
+                          ? NegarColors.inStock
+                          : NegarColors.outStock,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      effInStock ? 'موجود' : 'ناموجود',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
                         color: effInStock
                             ? NegarColors.inStock
-                            : NegarColors.outStock),
-                    const SizedBox(width: 4),
-                    Text(effInStock ? 'موجود' : 'ناموجود',
-                        style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: effInStock
-                                ? NegarColors.inStock
-                                : NegarColors.outStock)),
+                            : NegarColors.outStock,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -1694,23 +1852,28 @@ class _CartBox extends StatelessWidget {
           if (effInStock && effStockQty == 1) ...[
             const SizedBox(height: 10),
             Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
                 color: NegarColors.sale.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.warning_amber_outlined,
-                      size: 18, color: Colors.black),
+                  Icon(
+                    Icons.warning_amber_outlined,
+                    size: 18,
+                    color: Colors.black,
+                  ),
                   SizedBox(width: 8),
                   Expanded(
-                    child: Text('فقط ۱ عدد باقی مانده است',
-                        style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: NegarColors.sale)),
+                    child: Text(
+                      'فقط ۱ عدد باقی مانده است',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: NegarColors.sale,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -1722,11 +1885,16 @@ class _CartBox extends StatelessWidget {
             const SizedBox(height: 8),
             Row(
               children: [
-                const Icon(Icons.monetization_on_outlined,
-                    size: 16, color: Colors.black),
+                const Icon(
+                  Icons.monetization_on_outlined,
+                  size: 16,
+                  color: Colors.black,
+                ),
                 const SizedBox(width: 6),
-                Text('${p.clubPoints} امتیاز کلاب',
-                    style: const TextStyle(fontSize: 12.5)),
+                Text(
+                  '${p.clubPoints} امتیاز کلاب',
+                  style: const TextStyle(fontSize: 12.5),
+                ),
               ],
             ),
           ],
@@ -1740,22 +1908,30 @@ class _CartBox extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.local_shipping_outlined,
-                      size: 20, color: Colors.black),
+                  const Icon(
+                    Icons.local_shipping_outlined,
+                    size: 20,
+                    color: Colors.black,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Column(
-                      crossAxisAlignment:
-                          CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(p.shippingTime,
-                            style: const TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700)),
-                        const Text('زمان آماده‌سازی و ارسال محصول',
-                            style: TextStyle(
-                                fontSize: 11,
-                                color: NegarColors.muted)),
+                        Text(
+                          p.shippingTime,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const Text(
+                          'زمان آماده‌سازی و ارسال محصول',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: NegarColors.muted,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -1772,22 +1948,30 @@ class _CartBox extends StatelessWidget {
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.local_shipping_outlined,
-                      size: 20, color: Colors.black),
+                  Icon(
+                    Icons.local_shipping_outlined,
+                    size: 20,
+                    color: Colors.black,
+                  ),
                   SizedBox(width: 8),
                   Expanded(
                     child: Column(
-                      crossAxisAlignment:
-                          CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('آماده ارسال',
-                            style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700)),
-                        Text('زمان آماده‌سازی و ارسال محصول',
-                            style: TextStyle(
-                                fontSize: 11,
-                                color: NegarColors.muted)),
+                        Text(
+                          'آماده ارسال',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          'زمان آماده‌سازی و ارسال محصول',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: NegarColors.muted,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -1803,13 +1987,12 @@ class _CartBox extends StatelessWidget {
                 color: NegarColors.danger.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                    color:
-                        NegarColors.danger.withValues(alpha: 0.25)),
+                  color: NegarColors.danger.withValues(alpha: 0.25),
+                ),
               ),
               child: const Text(
                 'این کالا فعلاً ناموجود است. با فعال‌سازی «خبرم کن» از شارژ مجدد مطلع شوید.',
-                style:
-                    TextStyle(fontSize: 12, color: NegarColors.danger),
+                style: TextStyle(fontSize: 12, color: NegarColors.danger),
               ),
             ),
         ],
@@ -1819,11 +2002,12 @@ class _CartBox extends StatelessWidget {
 }
 
 class _MetaRow extends StatelessWidget {
-  const _MetaRow(
-      {required this.icon,
-      required this.title,
-      required this.value,
-      this.valueColor});
+  const _MetaRow({
+    required this.icon,
+    required this.title,
+    required this.value,
+    this.valueColor,
+  });
   final IconData icon;
   final String title;
   final String value;
@@ -1838,16 +2022,20 @@ class _MetaRow extends StatelessWidget {
           Icon(icon, size: 16, color: Colors.black),
           const SizedBox(width: 6),
           if (title.isNotEmpty)
-            Text(title,
-                style: const TextStyle(
-                    fontSize: 12.5, color: NegarColors.muted)),
+            Text(
+              title,
+              style: const TextStyle(fontSize: 12.5, color: NegarColors.muted),
+            ),
           if (title.isNotEmpty) const SizedBox(width: 4),
           Expanded(
-            child: Text(value,
-                style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: valueColor ?? NegarColors.dark)),
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: valueColor ?? NegarColors.dark,
+              ),
+            ),
           ),
         ],
       ),
@@ -1871,26 +2059,29 @@ class _FeaturesStrip extends StatelessWidget {
     ];
     return Container(
       decoration: negarCardDecoration(),
-      padding:
-          const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
       child: Row(
         children: items
-            .map((e) => Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(e.$1,
-                          size: 22, color: Colors.black),
-                      const SizedBox(height: 4),
-                      Text(e.$2,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w600,
-                              height: 1.5)),
-                    ],
-                  ),
-                ))
+            .map(
+              (e) => Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(e.$1, size: 22, color: Colors.black),
+                    const SizedBox(height: 4),
+                    Text(
+                      e.$2,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        height: 1.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
             .toList(),
       ),
     );
@@ -1900,10 +2091,11 @@ class _FeaturesStrip extends StatelessWidget {
 // ─── Short description (.product-short-description) ──────────────────────────
 
 class _ShortDescription extends StatelessWidget {
-  const _ShortDescription(
-      {required this.html,
-      required this.expanded,
-      required this.onToggle});
+  const _ShortDescription({
+    required this.html,
+    required this.expanded,
+    required this.onToggle,
+  });
   final String html;
   final bool expanded;
   final VoidCallback onToggle;
@@ -1917,22 +2109,22 @@ class _ShortDescription extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('معرفی کوتاه',
-              style:
-                  TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+          const Text(
+            'معرفی کوتاه',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          ),
           const SizedBox(height: 8),
           Text(
             text,
             maxLines: expanded ? null : 3,
             overflow: expanded ? null : TextOverflow.ellipsis,
-            style:
-                const TextStyle(fontSize: 13.5, height: 1.9),
+            style: const TextStyle(fontSize: 13.5, height: 1.9),
           ),
           TextButton.icon(
             onPressed: onToggle,
-            icon: Icon(expanded
-                ? Icons.keyboard_arrow_up
-                : Icons.keyboard_arrow_down),
+            icon: Icon(
+              expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+            ),
             label: Text(expanded ? 'بستن' : 'مشاهده بیشتر'),
           ),
         ],
@@ -1944,14 +2136,15 @@ class _ShortDescription extends StatelessWidget {
 // ─── Tabs (.negarshop-product-tabs accordion) ────────────────────────────────
 
 class _TabsSection extends StatelessWidget {
-  const _TabsSection(
-      {required this.product,
-      required this.reviewsAsync,
-      required this.productId,
-      this.reviewsTileKey,
-      this.qnaTileKey,
-      this.reviewsTileController,
-      this.qnaTileController});
+  const _TabsSection({
+    required this.product,
+    required this.reviewsAsync,
+    required this.productId,
+    this.reviewsTileKey,
+    this.qnaTileKey,
+    this.reviewsTileController,
+    this.qnaTileController,
+  });
   final Product product;
   final AsyncValue<List<ProductReview>> reviewsAsync;
   final int productId;
@@ -1974,79 +2167,85 @@ class _TabsSection extends StatelessWidget {
           children: [
             _AccTile(
               title: 'توضیحات محصول',
-            icon: Icons.description_outlined,
-            initiallyOpen: true,
-            child: desc.isEmpty
-                ? const Text('توضیحی ثبت نشده است.',
-                    style: TextStyle(
-                        fontSize: 13, color: NegarColors.muted))
-                : Text(desc,
-                    style: const TextStyle(
-                        fontSize: 13.5, height: 1.9)),
-          ),
-          const Divider(height: 1, color: NegarColors.cardBorder),
-          _AccTile(
-            tileKey: reviewsTileKey,
-            controller: reviewsTileController,
-            title: 'نظرات کاربران',
-            icon: Icons.rate_review_outlined,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                reviewsAsync.when(
-                  loading: () => const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Center(
-                        child: CircularProgressIndicator()),
-                  ),
-                  error: (_, _) => const Text(
+              icon: Icons.description_outlined,
+              initiallyOpen: true,
+              child: desc.isEmpty
+                  ? const Text(
+                      'توضیحی ثبت نشده است.',
+                      style: TextStyle(fontSize: 13, color: NegarColors.muted),
+                    )
+                  : Text(
+                      desc,
+                      style: const TextStyle(fontSize: 13.5, height: 1.9),
+                    ),
+            ),
+            const Divider(height: 1, color: NegarColors.cardBorder),
+            _AccTile(
+              tileKey: reviewsTileKey,
+              controller: reviewsTileController,
+              title: 'نظرات کاربران',
+              icon: Icons.rate_review_outlined,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  reviewsAsync.when(
+                    loading: () => const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                    error: (_, _) => const Text(
                       'خطا در بارگذاری نظرات',
-                      style: TextStyle(color: Colors.grey)),
-                  data: (list) => list.isEmpty
-                      ? const Text('هنوز نظری ثبت نشده',
-                          style: TextStyle(color: Colors.grey))
-                      : Column(
-                          children: list
-                              .map((r) => Card(
-                                    margin:
-                                        const EdgeInsets.only(bottom: 8),
+                      style: TextStyle(color: Colors.grey),
+                    ),
+                    data: (list) => list.isEmpty
+                        ? const Text(
+                            'هنوز نظری ثبت نشده',
+                            style: TextStyle(color: Colors.grey),
+                          )
+                        : Column(
+                            children: list
+                                .map(
+                                  (r) => Card(
+                                    margin: const EdgeInsets.only(bottom: 8),
                                     child: ListTile(
                                       title: Text(
-                                          r.reviewer.isNotEmpty
-                                              ? r.reviewer
-                                              : 'کاربر'),
-                                      subtitle:
-                                          Text(r.review),
-                                      trailing:
-                                          Text.rich(
-                                            TextSpan(
-                                              children: [
-                                                const TextSpan(
-                                                  text: '★ ',
-                                                  style: TextStyle(
-                                                      color: NegarColors.star),
-                                                ),
-                                                TextSpan(text: '${r.rating}'),
-                                              ],
+                                        r.reviewer.isNotEmpty
+                                            ? r.reviewer
+                                            : 'کاربر',
+                                      ),
+                                      subtitle: Text(r.review),
+                                      trailing: Text.rich(
+                                        TextSpan(
+                                          children: [
+                                            const TextSpan(
+                                              text: '★ ',
+                                              style: TextStyle(
+                                                color: NegarColors.star,
+                                              ),
                                             ),
-                                          ),
+                                            TextSpan(text: '${r.rating}'),
+                                          ],
+                                        ),
+                                      ),
                                     ),
-                                  ))
-                              .toList(),
-                        ),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: () => context.push(
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => context.push(
                       '/product/$productId/reviews',
-                      extra: product.name),
-                  icon: const Icon(Icons.rate_review_outlined),
-                  label: const Text('مشاهده همه دیدگاه‌ها'),
-                ),
-              ],
+                      extra: product.name,
+                    ),
+                    icon: const Icon(Icons.rate_review_outlined),
+                    label: const Text('مشاهده همه دیدگاه‌ها'),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const Divider(height: 1, color: NegarColors.cardBorder),
+            const Divider(height: 1, color: NegarColors.cardBorder),
             _AccTile(
               tileKey: qnaTileKey,
               controller: qnaTileController,
@@ -2054,8 +2253,7 @@ class _TabsSection extends StatelessWidget {
               icon: Icons.help_outline,
               child: Text(
                 'پرسش خود را درباره این کالا ثبت کنید تا فروشنده پاسخ دهد.',
-                style:
-                    TextStyle(fontSize: 13, color: NegarColors.muted),
+                style: TextStyle(fontSize: 13, color: NegarColors.muted),
               ),
             ),
           ],
@@ -2066,13 +2264,14 @@ class _TabsSection extends StatelessWidget {
 }
 
 class _AccTile extends StatelessWidget {
-  const _AccTile(
-      {required this.title,
-      required this.child,
-      this.icon,
-      this.initiallyOpen = false,
-      this.tileKey,
-      this.controller});
+  const _AccTile({
+    required this.title,
+    required this.child,
+    this.icon,
+    this.initiallyOpen = false,
+    this.tileKey,
+    this.controller,
+  });
   final String title;
   final Widget child;
   final IconData? icon;
@@ -2088,11 +2287,11 @@ class _AccTile extends StatelessWidget {
       initiallyExpanded: initiallyOpen,
       shape: const Border(),
       collapsedShape: const Border(),
-      leading:
-          icon != null ? Icon(icon, color: Colors.black) : null,
-      title: Text(title,
-          style: const TextStyle(
-              fontSize: 14, fontWeight: FontWeight.w700)),
+      leading: icon != null ? Icon(icon, color: Colors.black) : null,
+      title: Text(
+        title,
+        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+      ),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -2117,89 +2316,96 @@ class _RelatedSection extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('محصولات مشابه',
-              style:
-                  TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+          const Text(
+            'محصولات مشابه',
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          ),
           const SizedBox(height: 10),
-          SizedBox(
-            height: 210,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              reverse: true,
-              itemCount: ids.length,
-              separatorBuilder: (_, _) =>
-                  const SizedBox(width: 10),
-              itemBuilder: (_, i) {
-                final id = ids[i];
-                final async = ref.watch(productDetailProvider(id));
-                return SizedBox(
-                  width: 150,
-                  child: async.when(
-                    loading: () => Container(
-                      decoration: BoxDecoration(
-                        color: NegarColors.light,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Center(
-                          child: CircularProgressIndicator()),
-                    ),
-                    error: (_, _) => const SizedBox.shrink(),
-                    data: (p) {
-                      if (p == null) {
-                        return const SizedBox.shrink();
-                      }
-                      return GestureDetector(
-                        onTap: () =>
-                            context.push('/product/${p.id}'),
-                        child: Container(
+          LayoutBuilder(
+            builder: (context, constraints) {
+              const spacing = 10.0;
+              final cardWidth = ids.length <= 3
+                  ? (constraints.maxWidth - spacing * (ids.length - 1)) /
+                        ids.length
+                  : 150.0;
+              return SizedBox(
+                height: 210,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  reverse: true,
+                  itemCount: ids.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: spacing),
+                  itemBuilder: (_, i) {
+                    final id = ids[i];
+                    final async = ref.watch(productDetailProvider(id));
+                    return SizedBox(
+                      width: cardWidth,
+                      child: async.when(
+                        loading: () => Container(
                           decoration: BoxDecoration(
-                            border: Border.all(
-                                color: NegarColors.cardBorder),
-                            borderRadius:
-                                BorderRadius.circular(12),
+                            color: NegarColors.light,
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                          padding: const EdgeInsets.all(8),
-                          child: Column(
-                            crossAxisAlignment:
-                                CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(
-                                child: ClipRRect(
-                                  borderRadius:
-                                      BorderRadius.circular(8),
-                                  child: DemoImage(url: p.image),
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(p.name,
-                                  maxLines: 2,
-                                  overflow:
-                                      TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight:
-                                          FontWeight.w600)),
-                              const SizedBox(height: 4),
-                              Text(
-                                  p.price.isNotEmpty
-                                      ? p.price
-                                      : '-',
-                                  style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight:
-                                          FontWeight.w800,
-                                      color: p.onSale
-                                          ? NegarColors.sale
-                                          : NegarColors.dark)),
-                            ],
+                          child: const Center(
+                            child: CircularProgressIndicator(),
                           ),
                         ),
-                      );
-                    },
-                  ),
-                );
-              },
-            ),
+                        error: (_, _) => const SizedBox.shrink(),
+                        data: (p) {
+                          if (p == null) {
+                            return const SizedBox.shrink();
+                          }
+                          return GestureDetector(
+                            onTap: () => context.push('/product/${p.id}'),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: NegarColors.cardBorder,
+                                ),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              padding: const EdgeInsets.all(8),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: DemoImage(url: p.image),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    p.name,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    p.price.isNotEmpty ? p.price : '-',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      color: p.onSale
+                                          ? NegarColors.sale
+                                          : NegarColors.dark,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  },
+                ),
+              );
+            },
           ),
         ],
       ),
@@ -2210,15 +2416,16 @@ class _RelatedSection extends ConsumerWidget {
 // ─── Sticky mobile buy bar (mirrors sticky .product-cart-box) ───────────────
 
 class _StickyBuyBar extends StatelessWidget {
-  const _StickyBuyBar(
-      {required this.product,
-      required this.onAdd,
-      this.onRemove,
-      this.qtyInCart = 0,
-      this.currency = '',
-      this.priceOverride,
-      this.regularPriceOverride,
-      this.addEnabled = true});
+  const _StickyBuyBar({
+    required this.product,
+    required this.onAdd,
+    this.onRemove,
+    this.qtyInCart = 0,
+    this.currency = '',
+    this.priceOverride,
+    this.regularPriceOverride,
+    this.addEnabled = true,
+  });
   final Product product;
   final VoidCallback onAdd;
   final VoidCallback? onRemove;
@@ -2231,26 +2438,29 @@ class _StickyBuyBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = product;
-    final price = priceOverride ??
-        (p.salePrice.isNotEmpty ? p.salePrice : p.price);
+    final price =
+        priceOverride ?? (p.salePrice.isNotEmpty ? p.salePrice : p.price);
     final regPrice = regularPriceOverride ?? p.regularPrice;
-    final percent =
-        p.onSale ? negarDiscountPercent(regPrice, price) : null;
-    final showOld =
-        p.onSale && regPrice.isNotEmpty && regPrice != price;
+    final percent = p.onSale ? negarDiscountPercent(regPrice, price) : null;
+    final showOld = p.onSale && regPrice.isNotEmpty && regPrice != price;
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(top: BorderSide(color: NegarColors.cardBorder)),
         boxShadow: [
           BoxShadow(
-              color: Color(0x1A1F2937),
-              blurRadius: 16,
-              offset: Offset(0, -4))
+            color: Color(0x1A1F2937),
+            blurRadius: 16,
+            offset: Offset(0, -4),
+          ),
         ],
       ),
       padding: EdgeInsets.fromLTRB(
-          12, 10, 12, 10 + MediaQuery.viewPaddingOf(context).bottom),
+        12,
+        10,
+        12,
+        10 + MediaQuery.viewPaddingOf(context).bottom,
+      ),
       child: Row(
         children: [
           // The add button takes three quarters; the in-cart stepper is
@@ -2295,16 +2505,21 @@ class _StickyBuyBar extends StatelessWidget {
                           if (percent != null && percent > 0)
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 6, vertical: 2),
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
                                 color: NegarColors.sale,
                                 borderRadius: BorderRadius.circular(6),
                               ),
-                              child: Text('٪$percent',
-                                  style: const TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w800,
-                                      color: Colors.white)),
+                              child: Text(
+                                '٪$percent',
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                              ),
                             ),
                           if (percent != null && percent > 0 && showOld)
                             const SizedBox(width: 6),
@@ -2320,18 +2535,19 @@ class _StickyBuyBar extends StatelessWidget {
                             ),
                         ],
                       ),
-                    if (percent != null || showOld)
-                      const SizedBox(height: 3),
+                    if (percent != null || showOld) const SizedBox(height: 3),
                     Text(
-                        price.isEmpty
-                            ? '-'
-                            : (currency.isEmpty ? price : '$currency $price'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.black)),
+                      price.isEmpty
+                          ? '-'
+                          : (currency.isEmpty ? price : '$currency $price'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.black,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -2342,4 +2558,3 @@ class _StickyBuyBar extends StatelessWidget {
     );
   }
 }
-
