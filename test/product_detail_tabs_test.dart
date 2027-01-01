@@ -202,6 +202,12 @@ void main() {
     }
 
     expect(find.text('توضیحات محصول'), findsOneWidget);
+    for (final tile in tester.widgetList<ExpansionTile>(
+      find.byType(ExpansionTile),
+    )) {
+      expect(tile.shape, const Border());
+      expect(tile.collapsedShape, const Border());
+    }
     // Flush related-product demo delays so no timers leak at teardown.
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));

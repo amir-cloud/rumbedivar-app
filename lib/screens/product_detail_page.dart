@@ -1986,7 +1986,7 @@ class _TabsSection extends StatelessWidget {
                     style: const TextStyle(
                         fontSize: 13.5, height: 1.9)),
           ),
-          const Divider(height: 1),
+          const Divider(height: 1, color: NegarColors.cardBorder),
           _AccTile(
             tileKey: reviewsTileKey,
             controller: reviewsTileController,
@@ -2037,7 +2037,7 @@ class _TabsSection extends StatelessWidget {
               ],
             ),
           ),
-          const Divider(height: 1),
+          const Divider(height: 1, color: NegarColors.cardBorder),
             _AccTile(
               tileKey: qnaTileKey,
               controller: qnaTileController,
@@ -2077,6 +2077,8 @@ class _AccTile extends StatelessWidget {
       key: tileKey,
       controller: controller,
       initiallyExpanded: initiallyOpen,
+      shape: const Border(),
+      collapsedShape: const Border(),
       leading:
           icon != null ? Icon(icon, color: NegarColors.brand) : null,
       title: Text(title,
