@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -52,6 +53,25 @@ void main() {
     }
 
     expect(find.text('تخفیفات ویژه'), findsOneWidget);
+    final offerPanel = find.byWidgetPredicate(
+      (widget) =>
+          widget is DecoratedBox &&
+          widget.decoration is BoxDecoration &&
+          (widget.decoration as BoxDecoration).color == const Color(0xFFE53935) &&
+          (widget.decoration as BoxDecoration).borderRadius ==
+              null &&
+          (widget.decoration as BoxDecoration).shape == BoxShape.rectangle &&
+          (widget.decoration as BoxDecoration).border == null,
+    );
+    expect(offerPanel, findsOneWidget);
+    expect(tester.getRect(offerPanel).left, closeTo(0, 0.1));
+    expect(
+      tester.getRect(offerPanel).width,
+      closeTo(
+        tester.view.physicalSize.width / tester.view.devicePixelRatio,
+        0.1,
+      ),
+    );
     // Discounted demo products appear in the rail…
     expect(find.text('کرم مرطوب‌کننده آلوئه‌ورا'), findsWidgets);
     expect(find.text('رژ لب مات مخملی'), findsWidgets);

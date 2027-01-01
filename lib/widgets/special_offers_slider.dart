@@ -17,8 +17,8 @@ const _offerRed = Color(0xFFE53935);
 const _offerSpacing = 10.0;
 
 /// "تخفیفات ویژه" red box: RTL-only horizontal slider showing 2.5 product
-/// cards in the viewport, a «مشاهده همه» button opposite the title, and a
-/// final «مشاهده همه» card as the last slide.
+/// cards in the viewport, a «همه» button opposite the title, and a final
+/// «همه» card as the last slide.
 class SpecialOffersSlider extends StatelessWidget {
   const SpecialOffersSlider({
     super.key,
@@ -42,7 +42,6 @@ class SpecialOffersSlider extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: _offerRed,
-          borderRadius: BorderRadius.circular(16),
         ),
         padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
         child: Column(
@@ -72,7 +71,7 @@ class SpecialOffersSlider extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'مشاهده همه',
+                          'همه',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
@@ -169,7 +168,7 @@ class SpecialOffersSlider extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               const Text(
-                'مشاهده همه',
+                'همه',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,

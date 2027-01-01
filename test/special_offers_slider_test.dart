@@ -41,7 +41,7 @@ void main() {
     });
   });
 
-  testWidgets('red RTL slider: header view-all, cards, last view-all card',
+  testWidgets('red RTL slider: header all action, cards, last all card',
       (tester) async {
     var viewAllTaps = 0;
     Map<String, dynamic>? tapped;
@@ -77,13 +77,14 @@ void main() {
 
     // Title + red box + horizontal RTL list with header & last-card actions.
     expect(find.text('تخفیفات ویژه'), findsOneWidget);
-    expect(find.text('مشاهده همه'), findsNWidgets(2));
+    expect(find.text('همه'), findsNWidgets(2));
+    expect(find.text('مشاهده همه'), findsNothing);
     expect(find.text('کرم الف'), findsOneWidget);
     expect(find.text('٪20'), findsOneWidget); // 100 -> 80
     final list = tester.widget<ListView>(find.byType(ListView));
     expect(list.scrollDirection, Axis.horizontal);
 
-    // Both «مشاهده همه» icons (header button + last card) are RTL-aware:
+    // Both «همه» icons (header button + last card) are RTL-aware:
     // arrow_forward (IconData.matchTextDirection) forced to RTL text
     // direction, so it renders pointing left. arrow_back would flip to
     // pointing right in RTL and must not be used here.
@@ -97,18 +98,18 @@ void main() {
       isTrue,
     );
 
-    // Header button (first «مشاهده همه»).
-    await tester.tap(find.text('مشاهده همه').first);
+    // Header button (first «همه»).
+    await tester.tap(find.text('همه').first);
     expect(viewAllTaps, 1);
 
     // Product card tap.
     await tester.tap(find.text('کرم الف'));
     expect(tapped?['id'], 1);
 
-    // Last slide (final «مشاهده همه» card) also opens view-all.
-    await tester.ensureVisible(find.text('مشاهده همه').last);
+    // Last slide (final «همه» card) also opens view-all.
+    await tester.ensureVisible(find.text('همه').last);
     await tester.pump();
-    await tester.tap(find.text('مشاهده همه').last);
+    await tester.tap(find.text('همه').last);
     expect(viewAllTaps, 2);
   });
 

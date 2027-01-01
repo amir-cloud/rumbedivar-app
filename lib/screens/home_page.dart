@@ -147,6 +147,10 @@ class _HomePageState extends ConsumerState<HomePage> {
           orElse: () => null,
         )) ??
         Theme.of(context).scaffoldBackgroundColor;
+    Widget withHomeGutter(Widget child) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: child,
+        );
     // Sticky header: search + notifications stay pinned while the
     // body below scrolls. Colors are static (see scrolledUnderElevation
     // in main.dart) — neither bar changes tint on scroll.
@@ -217,13 +221,15 @@ class _HomePageState extends ConsumerState<HomePage> {
             },
             child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+              padding: const EdgeInsets.fromLTRB(0, 4, 0, 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
             boot.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, _) => Center(
+              loading: () => withHomeGutter(
+                const Center(child: CircularProgressIndicator()),
+              ),
+              error: (_, _) => withHomeGutter(Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -238,7 +244,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                     ),
                   ],
                 ),
-              ),
+              )),
               data: (b) {
                 // Demo builds: live switcher wins. Real builds: the home
                 // style chosen on the server (GET /config appearance).
@@ -273,6 +279,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                         ],
                       )
                     : _landingBody(b.landing, b.store.currencySymbol);
+                final homeBody = style == HomeStyle.current
+                    ? body
+                    : withHomeGutter(body);
                 final slides = b.landing.showSlider
                     ? b.landing.sliderSlides
                     : const <HomeSlide>[];
@@ -290,73 +299,96 @@ class _HomePageState extends ConsumerState<HomePage> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      body,
-                      const SizedBox(height: 16),
-                      BlogSection(
-                          onPostTap: (id) => context.push('/blog/$id')),
+                      homeBody,
+                      withHomeGutter(
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const SizedBox(height: 16),
+                            BlogSection(
+                                onPostTap: (id) => context.push('/blog/$id')),
+                          ],
+                        ),
+                      ),
                     ],
                   );
                 }
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (slides.isNotEmpty) ...[
-                      HomeSlider(slides: slides, onTap: _openSlide),
-                      const SizedBox(height: 16),
-                    ],
-                    for (final section in sections) ...[
-                      if (section.isBanner)
-                        AdBanner(
-                          image: section.image,
-                          onTap: section.hasLink
-                              ? () => _openOuterLink(section.target)
-                              : null,
-                        )
-                      else if (section.isCategories)
-                        CategoryAvatarSlider(
-                          title: section.title,
-                          categories: section.categories,
-                          layout: section.layout,
-                          onCategoryTap: (c) {
-                            final cid = c['id'];
-                            if (cid != null) {
-                              context.push(
-                                '/category/$cid',
-                                extra: '${c['name'] ?? section.title}',
-                              );
-                            }
-                          },
-                          onViewAll: () => context.go('/catalog'),
-                        )
-                      else
-                        HomeSectionSlider(
-                        title: section.title.isNotEmpty
-                            ? section.title
-                            : 'دسته‌بندی‌ها',
-                        products: section.products,
-                        currency: b.store.currencySymbol,
-                        cardHeight: section.cardHeight,
-                        onProductTap: (p) {
-                          final pid = p['id'];
-                          if (pid != null) context.push('/product/$pid');
-                        },
-                        onViewAll: () {
-                          if (section.categoryIds.length == 1) {
-                            context.push(
-                              '/category/${section.categoryIds.first}',
-                              extra: section.title,
-                            );
-                          } else {
-                            context.go('/catalog');
-                          }
-                        },
+                    withHomeGutter(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (slides.isNotEmpty) ...[
+                            HomeSlider(slides: slides, onTap: _openSlide),
+                            const SizedBox(height: 16),
+                          ],
+                          for (final section in sections) ...[
+                            if (section.isBanner)
+                              AdBanner(
+                                image: section.image,
+                                onTap: section.hasLink
+                                    ? () => _openOuterLink(section.target)
+                                    : null,
+                              )
+                            else if (section.isCategories)
+                              CategoryAvatarSlider(
+                                title: section.title,
+                                categories: section.categories,
+                                layout: section.layout,
+                                onCategoryTap: (c) {
+                                  final cid = c['id'];
+                                  if (cid != null) {
+                                    context.push(
+                                      '/category/$cid',
+                                      extra: '${c['name'] ?? section.title}',
+                                    );
+                                  }
+                                },
+                                onViewAll: () => context.go('/catalog'),
+                              )
+                            else
+                              HomeSectionSlider(
+                                title: section.title.isNotEmpty
+                                    ? section.title
+                                    : 'دسته‌بندی‌ها',
+                                products: section.products,
+                                currency: b.store.currencySymbol,
+                                cardHeight: section.cardHeight,
+                                onProductTap: (p) {
+                                  final pid = p['id'];
+                                  if (pid != null) {
+                                    context.push('/product/$pid');
+                                  }
+                                },
+                                onViewAll: () {
+                                  if (section.categoryIds.length == 1) {
+                                    context.push(
+                                      '/category/${section.categoryIds.first}',
+                                      extra: section.title,
+                                    );
+                                  } else {
+                                    context.go('/catalog');
+                                  }
+                                },
+                              ),
+                            const SizedBox(height: 16),
+                          ],
+                        ],
                       ),
-                      const SizedBox(height: 16),
-                    ],
-                    body,
-                    const SizedBox(height: 16),
-                    BlogSection(
-                        onPostTap: (id) => context.push('/blog/$id')),
+                    ),
+                    homeBody,
+                    withHomeGutter(
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: 16),
+                          BlogSection(
+                              onPostTap: (id) => context.push('/blog/$id')),
+                        ],
+                      ),
+                    ),
                   ],
                 );
               },
@@ -427,49 +459,57 @@ class _HomePageState extends ConsumerState<HomePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // App-discount banner helper
-          Consumer(builder: (context, ref, _) {
-            final d = ref.watch(discountProvider(248000));
-            return d.when(
-              loading: () => const SizedBox.shrink(),
-              error: (_, _) => const SizedBox.shrink(),
-              data: (v) => (v == null || v.label.isEmpty)
-                  ? const SizedBox.shrink()
-                  : Container(
-                      margin: const EdgeInsets.only(top: 12),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        color: Colors.green.withValues(alpha: 0.08),
-                      ),
-                      child: Text(v.label,
-                          style: const TextStyle(color: Colors.green)),
-                    ),
-            );
-          }),
-          if (landing.showCategories && categories.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            const Text('دسته‌بندی‌ها',
-                style: TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 48,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: categories.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (_, i) {
-                  final c = categories[i] as Map;
-                  return ActionChip(
-                    label: Text('${c['name'] ?? ''}'),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 12),
-                    onPressed: () => context.go('/catalog'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // App-discount banner helper
+                Consumer(builder: (context, ref, _) {
+                  final d = ref.watch(discountProvider(248000));
+                  return d.when(
+                    loading: () => const SizedBox.shrink(),
+                    error: (_, _) => const SizedBox.shrink(),
+                    data: (v) => (v == null || v.label.isEmpty)
+                        ? const SizedBox.shrink()
+                        : Container(
+                            margin: const EdgeInsets.only(top: 12),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              color: Colors.green.withValues(alpha: 0.08),
+                            ),
+                            child: Text(v.label,
+                                style: const TextStyle(color: Colors.green)),
+                          ),
                   );
-                },
+                }),
+                if (landing.showCategories && categories.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  const Text('دسته‌بندی‌ها',
+                      style: TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 48,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: categories.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      itemBuilder: (_, i) {
+                        final c = categories[i] as Map;
+                        return ActionChip(
+                          label: Text('${c['name'] ?? ''}'),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 12),
+                          onPressed: () => context.go('/catalog'),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ],
               ),
             ),
-          ],
           if (landing.showFeatured) ...[
             const SizedBox(height: 16),
             SpecialOffersSlider(
@@ -487,7 +527,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           ],
           if (landing.showNewArrivals)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
               child: Text('جدیدترین‌ها (به‌زودی)',
                   style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurfaceVariant)),
