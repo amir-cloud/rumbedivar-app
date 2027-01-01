@@ -39,7 +39,7 @@ void main() {
     });
   });
 
-  testWidgets('card shows rating, colors, short desc, badge + old price above bold price at bottom-left',
+  testWidgets('card shows rating, colors, badge + old price above bold price at bottom-left without short desc',
       (tester) async {
     var tapped = false;
     await tester.pumpWidget(
@@ -74,7 +74,7 @@ void main() {
     );
 
     expect(find.text('کرم تست'), findsOneWidget);
-    expect(find.text('توضیح کوتاه محصول'), findsOneWidget);
+    expect(find.text('توضیح کوتاه محصول'), findsNothing);
     expect(find.text('4.5'), findsOneWidget);
     expect(find.byIcon(Icons.star_rounded), findsOneWidget);
 

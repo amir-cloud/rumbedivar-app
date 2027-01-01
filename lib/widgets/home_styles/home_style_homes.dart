@@ -333,14 +333,6 @@ class _HomeProductCard extends StatelessWidget {
                 ],
               ),
             ],
-            if (p.shortDescription.isNotEmpty) ...[
-              const SizedBox(height: 3),
-              Text(p.shortDescription,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 10, color: dark ? Colors.white54 : _muted)),
-            ],
             const SizedBox(height: 7),
             Align(
               alignment: Alignment.bottomLeft,

@@ -39,9 +39,9 @@ const _cardInk = Color(0xFF202333);
 const _cardMuted = Color(0xFF777777);
 
 /// Shared product card for Home rails (special offers + page-builder
-/// sections): image, name, rating + color swatches, short description,
-/// and a bold price pinned to the bottom-left with the red discount
-/// badge and the faded, thin-strikethrough original price above it.
+/// sections): image, name, rating + color swatches, and a bold price pinned
+/// to the bottom-left with the red discount badge and the faded,
+/// thin-strikethrough original price above it.
 class HomeProductCard extends StatelessWidget {
   const HomeProductCard({
     super.key,
@@ -69,7 +69,6 @@ class HomeProductCard extends StatelessWidget {
     final colors = productColorsOf(p);
     final rating = productRatingOf(p);
     final ratingCount = productRatingCountOf(p);
-    final shortDesc = productShortDescriptionOf(p);
     final showOldPrice = regular.isNotEmpty && regular != price;
 
     return SizedBox(
@@ -160,18 +159,6 @@ class HomeProductCard extends StatelessWidget {
                             ),
                           ],
                         ],
-                      ),
-                    ],
-                    if (shortDesc.isNotEmpty) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        shortDesc,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          color: _cardMuted,
-                        ),
                       ),
                     ],
                     const SizedBox(height: 6),
